@@ -35,4 +35,13 @@ done
 sed -i.bak 's/TARGETED_DEVICE_FAMILY = "1,2";/TARGETED_DEVICE_FAMILY = 2;/g; s/TARGETED_DEVICE_FAMILY = 1;/TARGETED_DEVICE_FAMILY = 2;/g' "$PBX"
 rm -f "$PBX.bak"
 
+# Minimum iOS 15: current Xcode no longer supports a deployment target of 14.0 (Capacitor's default).
+sed -i.bak 's/IPHONEOS_DEPLOYMENT_TARGET = 14\.0;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' "$PBX"
+rm -f "$PBX.bak"
+PODFILE="ios/App/Podfile"
+if [ -f "$PODFILE" ]; then
+  sed -i.bak "s/platform :ios, '14\.0'/platform :ios, '15.0'/" "$PODFILE"
+  rm -f "$PODFILE.bak"
+fi
+
 echo "iOS project configured for iPad."
