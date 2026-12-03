@@ -709,6 +709,8 @@
     return true;
   }
   function renderRasterInc(ctx, stroke, brush, settings, alphaMul) {
+    { const L0 = _rcLive, G0 = global.BrushEngine; // another repeat of a move that is already set up: nothing to work out, just paint
+      if (G0.livePrim && L0.S && L0.key === stroke.liveKey && (G0.livePhase === 1 || (G0.liveMove != null && L0.moveId === G0.liveMove))) return rasterIncPaint(ctx, L0, settings, alphaMul, G0.livePhase); }
     const m0 = ctx.getTransform(), LP = global.BrushEngine.livePrim;
     const m = LP ? new DOMMatrix([LP.a, LP.b, LP.c, LP.d, LP.e, LP.f]) : m0; // with tiling, the stroke lives in the first repeat's coordinates
     const sc = Math.max(0.05, Math.hypot(m.a, m.b));
@@ -731,7 +733,7 @@
       L.key = stroke.liveKey; L.sig = sig; L.done = 0;
       if (!L.S) { L.S = document.createElement('canvas'); L.R = document.createElement('canvas'); }
       L.S.width = pw; L.S.height = ph; L.R.width = pw; L.R.height = ph; // resizing also clears
-      L.bx = bx; L.by = by; L.se = se; L.pw = pw; L.ph = ph;
+      L.bx = bx; L.by = by; L.se = se; L.pw = pw; L.ph = ph; L.sx0 = Infinity; L.sy0 = Infinity; L.sx1 = -Infinity; L.sy1 = -Infinity;
     }
     const phase = global.BrushEngine.livePhase, mv = global.BrushEngine.liveMove;
     if (phase === 1 || (mv != null && L.moveId === mv && !fresh)) { return rasterIncPaint(ctx, L, settings, alphaMul, phase); } // another repeat of the same move: state is already updated
@@ -769,6 +771,7 @@
       if (d.x - d.r < x0) x0 = d.x - d.r; if (d.x + d.r > x1) x1 = d.x + d.r;
       if (d.y - d.r < y0) y0 = d.y - d.r; if (d.y + d.r > y1) y1 = d.y + d.r;
     }
+    if (x1 > x0) { L.sx0 = Math.min(L.sx0, x0); L.sy0 = Math.min(L.sy0, y0); L.sx1 = Math.max(L.sx1, x1); L.sy1 = Math.max(L.sy1, y1); }
     if (fresh) { x0 = L.bx; y0 = L.by; x1 = L.bx + L.pw / L.se; y1 = L.by + L.ph / L.se; }
     L.done = Math.max(L.done, upto);
     if (!(x1 > x0)) return rasterIncPaint(ctx, L, settings, alphaMul, phase);
@@ -812,6 +815,7 @@
       ctx.save(); ctx.globalAlpha = a;
       for (let j = 0; j < list.length; j++) {
         const lx = D.lx + list[j][0] - me[0], ly = D.ly + list[j][1] - me[1];
+        if (lx > L.sx1 || ly > L.sy1 || lx + D.lw < L.sx0 || ly + D.lh < L.sy0) continue; // nothing of the stroke there
         const sx0 = Math.max(0, Math.floor((lx - L.bx) * L.se)), sy0 = Math.max(0, Math.floor((ly - L.by) * L.se));
         const sx1 = Math.min(L.pw, Math.ceil((lx + D.lw - L.bx) * L.se)), sy1 = Math.min(L.ph, Math.ceil((ly + D.lh - L.by) * L.se));
         if (sx1 <= sx0 || sy1 <= sy0) continue;
