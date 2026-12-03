@@ -1,6 +1,6 @@
 # Pattern Sketch for iPad
 
-The same `index.html` powers the browser app, the Seamless Creative suite, and the iPad app.
+The same `index.html` powers the browser app, the Seamlessly Creative suite, and the iPad app.
 Native behaviour lives in `native-bridge.js` and only switches on inside the iPad app
 (`window.Capacitor.isNativePlatform()`), so the web and suite versions are unchanged.
 
@@ -89,7 +89,7 @@ screen" step. Replace the placeholder icon by dropping your 1024x1024 artwork in
 ## One-time setup (no Mac)
 
 1. **Apple Developer Program** (US$99/year): https://developer.apple.com/programs/enroll/
-2. **App Store Connect**: create the app record. Use bundle ID `com.seamlesscreative.patternsketch`
+2. **App Store Connect**: create the app record. Use bundle ID `com.seamlesslycreative.patternsketch`
    (or change it in `capacitor.config.json` and `codemagic.yaml`). Note its numeric Apple ID.
 3. **App Store Connect API key**: Users and Access > Integrations > App Store Connect API > generate a key.
 4. **Codemagic** (https://codemagic.io, sign in with GitHub): add this repo, then

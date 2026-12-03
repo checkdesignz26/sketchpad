@@ -2,7 +2,7 @@
  *
  * One tiny platform layer so the SAME index.html runs as:
  *   - the online browser app
- *   - a tool inside the Seamless Creative suite
+ *   - a tool inside the Seamlessly Creative suite
  *   - the iPad app (Capacitor)
  *
  * Everything here is a no-op or a plain-browser fallback unless window.Capacitor reports a
