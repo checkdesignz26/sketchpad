@@ -705,7 +705,6 @@
     if (!settings || settings.engine !== 'raster') return false;
     if (brush.stamp || brush.nib || brush.path || brush.fx || brush.id === 'eraser' || brush.id === 'watercolour') return false;
     if (brush.taper === 'both' || brush.taperS != null || brush.taperE != null) return false;
-    if (Math.max(0, settings.wetMix || 0) >= 4) return false;
     if (!(settings.dryness > 0) && outlineInk(brush, Object.assign({}, settings, { pressureOpacity: 0 }))) return false; // plain solid ink is drawn as a joined outline instead
     return true;
   }
@@ -725,7 +724,7 @@
     if (bw < 1 || bh < 1) return true;
     const se = Math.min(sc, Math.sqrt(4000000 / (bw * bh)));
     const pw = Math.max(1, Math.ceil(bw * se)), ph = Math.max(1, Math.ceil(bh * se));
-    const sig = [m.a, m.b, m.c, m.d, m.e, m.f, cw, ch, settings.size, settings.spacing, settings.dryness, stroke.color, brush.id].join('|');
+    const sig = [m.a, m.b, m.c, m.d, m.e, m.f, cw, ch, settings.size, settings.spacing, settings.dryness, settings.wetMix, stroke.color, brush.id].join('|');
     let L = _rcLive, fresh = false;
     if (L.key !== stroke.liveKey || L.sig !== sig || !L.S) {
       fresh = true;
@@ -745,9 +744,28 @@
     const base = parseRgb(stroke.color || '#000000'), col = 'rgb(' + (base[0] | 0) + ',' + (base[1] | 0) + ',' + (base[2] | 0) + ')';
     S.setTransform(L.se, 0, 0, L.se, -L.bx * L.se, -L.by * L.se);
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    const wet = Math.max(0, Math.min(100, settings.wetMix || 0)) / 100 >= 0.04 ? Math.min(100, settings.wetMix) / 100 : 0;
+    if (wet > 0) { // colour pick-up: the stroke's colour drifts towards the paint under the brush (read from ONE small picture of the layer taken at the start of the stroke)
+      if (fresh) { L.cur = base.slice(); L.low = null; try { L.low = makeLow(global.BrushEngine.underlay.canvas.getContext('2d')); } catch (e) { L.low = null; } }
+    }
     for (let k = L.done; k < upto; k++) {
       const d = dabs[k];
-      stampDab(S, d.x, d.y, d.r, d.op, col, brush.hardness);
+      let colK = col;
+      if (wet > 0) {
+        if (k % 8 === 0 && L.low) {
+          const low = L.low; let sm = null;
+          const px = Math.round(d.x / low.k), py = Math.round(d.y / low.k);
+          if (px > 0 && py > 0 && px < low.lw - 1 && py < low.lh - 1) {
+            let r = 0, g = 0, bl = 0, a = 0;
+            for (let yy = -1; yy <= 1; yy++) for (let xx = -1; xx <= 1; xx++) { const q = ((py + yy) * low.lw + (px + xx)) * 4, al = low.data[q + 3] / 255; r += low.data[q] * al; g += low.data[q + 1] * al; bl += low.data[q + 2] * al; a += al; }
+            if (a > 0.5) sm = [r / a, g / a, bl / a, Math.min(1, a / 9)];
+          }
+          if (sm && sm[3] > 0.15) { const kk = Math.min(0.6, wet * 0.4 * sm[3]); L.cur = [L.cur[0] * (1 - kk) + sm[0] * kk, L.cur[1] * (1 - kk) + sm[1] * kk, L.cur[2] * (1 - kk) + sm[2] * kk]; }
+          L.cur = [L.cur[0] * 0.96 + base[0] * 0.04, L.cur[1] * 0.96 + base[1] * 0.04, L.cur[2] * 0.96 + base[2] * 0.04];
+        }
+        if (L.cur) colK = 'rgb(' + (L.cur[0] | 0) + ',' + (L.cur[1] | 0) + ',' + (L.cur[2] | 0) + ')';
+      }
+      stampDab(S, d.x, d.y, d.r, d.op, colK, brush.hardness);
       if (d.x - d.r < x0) x0 = d.x - d.r; if (d.x + d.r > x1) x1 = d.x + d.r;
       if (d.y - d.r < y0) y0 = d.y - d.r; if (d.y + d.r > y1) y1 = d.y + d.r;
     }
