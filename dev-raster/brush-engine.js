@@ -100,8 +100,8 @@
     // -- Paint / Texture (raster-only, see file header) --
     { id: 'gouache', name: 'Gouache', family: 'paint', renderMode: 'vector',
       defaults: { size: 34, opacity: 95, smoothing: 15, pressureWidth: 35, pressureOpacity: 15, spacing: 14, engine: 'raster', wetMix: 35, dryness: 0 },
-      hardness: 0.8, jitter: 0.2, streaky: 0.04, taper: 'none',
-      pigmentVar: 0.09, edgeVar: 0.1, baseGrain: 0.10 }, // Gouache only: slow pigment shifts along the stroke, a slightly uneven edge, and a faint built-in paper grain (cheap: no extra stamping)
+      hardness: 0.86, jitter: 0.15, streaky: 0.03, taper: 'none',
+      pigmentVar: 0.15, edgeVar: 0.13, baseGrain: 0.065 }, // Gouache only: slow pigment shifts along the stroke, a slightly uneven edge, and a faint built-in paper grain (cheap: no extra stamping)
     { id: 'dryBrush', name: 'Dry Brush', family: 'paint', renderMode: 'vector',
       defaults: { size: 26, opacity: 85, smoothing: 10, pressureWidth: 40, pressureOpacity: 35, spacing: 8, engine: 'raster', wetMix: 12, dryness: 60 },
       hardness: 0.5, jitter: 0.3, streaky: 0.45, taper: 'none' },
@@ -704,7 +704,7 @@
       let tint = 0;
       if (brush.pigmentVar > 0 || brush.edgeVar > 0) { // hand-painted variation (Gouache); other brushes skip this entirely
         if (brush.edgeVar > 0) radius *= 1 + (vnoise(sd + 13, i / 5) - 0.5) * 2 * brush.edgeVar;
-        if (brush.pigmentVar > 0) tint = ((0.7 * vnoise(sd, i / 10) + 0.3 * vnoise(sd + 7, i / 2.5)) - 0.5) * 2 * brush.pigmentVar;
+        if (brush.pigmentVar > 0) tint = ((0.5 * vnoise(sd, i / 14) + 0.3 * vnoise(sd + 7, i / 5) + 0.2 * vnoise(sd + 21, i / 2)) - 0.5) * 2.3 * brush.pigmentVar;
       }
       if (radius <= 0) return;
       dabs.push({ x, y, r: radius, op, i, tint });
