@@ -43,7 +43,7 @@ let bad = 0;
 for (const r of refs) {
   if (/^(data:|#)/.test(r)) continue;
   if (/^https?:\/\//i.test(r)) { console.error('Network resource (breaks offline): ' + r); bad++; continue; }
-  if (!fs.existsSync(path.join(out, r))) { console.error('Referenced but not bundled: ' + r); bad++; }
+  if (!fs.existsSync(path.join(out, r.split(/[?#]/)[0]))) { console.error('Referenced but not bundled: ' + r); bad++; }
 }
 if (bad) process.exit(1);
 
