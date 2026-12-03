@@ -42,6 +42,15 @@ PODFILE="ios/App/Podfile"
 if [ -f "$PODFILE" ]; then
   sed -i.bak "s/platform :ios, '14\.0'/platform :ios, '15.0'/" "$PODFILE"
   rm -f "$PODFILE.bak"
+  # The plugin libraries (Pods) default to 14.0 too: raise them as well. Safe to re-run.
+  if ! grep -q "PS_MIN_IOS" "$PODFILE"; then
+    awk '{ print } /assertDeploymentTarget\(installer\)/ {
+      print "  # PS_MIN_IOS: current Xcode needs iOS 15 or later for every pod"
+      print "  installer.pods_project.targets.each do |t|"
+      print "    t.build_configurations.each { |c| c.build_settings[\"IPHONEOS_DEPLOYMENT_TARGET\"] = \"15.0\" }"
+      print "  end"
+    }' "$PODFILE" > "$PODFILE.new" && mv "$PODFILE.new" "$PODFILE"
+  fi
 fi
 
 echo "iOS project configured for iPad."
