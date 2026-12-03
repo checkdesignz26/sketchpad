@@ -50,7 +50,12 @@ workflows:
         script: |
           xcode-project build-ipa \
             --workspace "ios/App/App.xcworkspace" \
-            --scheme "App"
+            --scheme "App" || {
+            echo "===== XCODEBUILD ERRORS ====="
+            grep -h -i -B2 -A6 "error:\|ARCHIVE FAILED\|does not support\|requires a" /tmp/xcodebuild_logs/*.log | head -120
+            echo "===== END ERRORS ====="
+            exit 1
+          }
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
