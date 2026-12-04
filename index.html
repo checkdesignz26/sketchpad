@@ -8509,7 +8509,7 @@ function updateGroupBox(){
   box.style.transform='rotate('+(rot+(grpOv&&grpOv.deg||0))+'deg)';
   box.classList.toggle('locked',!!curOpts().lock);
   box.classList.toggle('rotBelow',(sy-h/2)<64);
-  if(bar.style.display==='none'){bar.style.display='block';const vr=viewportOuter.getBoundingClientRect();if(!bar._placed){positionFloatPanel('groupBar',vr.right-324,vr.top+16);bar._placed=true;}}
+  if(bar.style.display==='none'){bar.style.display='block';const vr=viewportOuter.getBoundingClientRect();positionFloatPanel('groupBar',vr.right-324,vr.top+16);bar._placed=true;}
   if(!grpOv)syncGroupBar();
 }
 function syncGroupBar(){
@@ -13279,8 +13279,10 @@ function adjustHeldShape(p){
 let floatPanelPositions={}; // {panelId:{x,y}} — remembered for the rest of this session, so a
 // panel reopens wherever it was last dragged to rather than snapping back to its default spot.
 function clampFloatPanelPos(el,x,y){
-  const w=el.offsetWidth||270,h=el.offsetHeight||200;
   const vr=viewportOuter.getBoundingClientRect();
+  // A tall panel (e.g. the group menu) must never run off the bottom of the visible area: limit its height to the room there is, so it scrolls inside itself
+  try{el.style.maxHeight=Math.max(200,Math.min(window.innerHeight-24,vr.bottom-vr.top-16))+'px';}catch(e){}
+  const w=el.offsetWidth||270,h=el.offsetHeight||200;
   const minX=vr.left+8,minY=vr.top+8;
   const maxX=Math.max(minX,vr.right-w-8),maxY=Math.max(minY,vr.bottom-h-8);
   return {x:Math.min(Math.max(minX,x),maxX),y:Math.min(Math.max(minY,y),maxY)};
