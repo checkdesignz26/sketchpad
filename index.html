@@ -8171,6 +8171,19 @@ function paintBBoxHandleDrag(handleEl,mode){
   handleEl.addEventListener('pointerdown',e=>{
     const stroke=selectedPaintStroke();if(!stroke)return;
     e.preventDefault();e.stopPropagation();
+    // A corner handle on one petal of a linked flower resizes the WHOLE flower (every petal, its fill and the paint inside), about the flower's own box:
+    // the petal alone can't grow around its own middle, the other petals would be rebuilt around the flower centre. Edge handles and turning still edit the one petal.
+    if(mode==='resize'){
+      const fam=flowerFamilyIds([stroke.id]);
+      if(fam){
+        const gid=stroke.groupId&&groups[stroke.groupId]?stroke.groupId:null;
+        selectedStrokeId=null;selected=null;setMulti(fam,[],gid);
+        try{syncMode();}catch(err){}try{syncStrokeSelectionUI();updateSelectedControls();}catch(err){}
+        try{updatePaintBBoxOverlay();}catch(err){}try{updateGroupBox();}catch(err){}redraw();
+        setStatus('\ud83c\udf38 Whole flower selected. Drag a corner of the box to resize every petal together. Tap one petal twice to edit just that petal.');
+        return;
+      }
+    }
     try{handleEl.setPointerCapture(e.pointerId);}catch(err){}
     dropStaleShape(stroke);
     const bb=strokePointsBBox(stroke.points);
