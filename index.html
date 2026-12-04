@@ -10135,6 +10135,7 @@ $('repeatMakeBtn').onclick=()=>{
     strokes.push(copy);appendStrokeToLayer(copy);made++;
   }
   stroke.radial={cx:pv.x,cy:pv.y,step:ang,n,even,sig:radialFullSig(stroke)};
+  try{radialRebuild(stroke).forEach(id=>{try{rebuildLayer(id);}catch(e){}});}catch(e){console.warn('[sketchpad] paint copies failed',e);} // paint inside the petal is copied with it
   // The finished flower becomes ONE group (petals, linked copies and their fills): tap = the whole flower, double-tap = one petal. Grouping and the repeat link
   // are separate things: ungrouping keeps the petals linked, and Unlink repeats keeps them grouped. A source that is already in a group keeps that group
   // (its copies were cloned with it), so nobody else's groups are touched.
@@ -13322,7 +13323,13 @@ makeFloatPanelDraggable('rotatePanel','rotatePanelHandle');
 makeFloatPanelDraggable('blendPanel','blendPanelHandle');
 function openRotatePanel(){
   if(pathEditStrokeId){const eid=pathEditStrokeId;commitEditPath();selectedStrokeId=eid;try{syncStrokeSelectionUI();}catch(e){}} // finishing Edit Path for you, so the icon always opens Rotate
-  if(!selectedStrokeId){setStatus('↻ Select a stroke first (tap it in Edit mode), then tap Rotate.');return;}
+  if(!selectedStrokeId&&multiSel&&multiSel.strokeIds&&multiSel.strokeIds.length){ // a selected group (e.g. a petal and its paint): repeat from its outline, the paint inside comes along
+    const {st}=selMembers(),clipped=new Set(st.map(x=>x.clipStrokeId).filter(Boolean));
+    const outs=st.filter(x=>!x.fillOf&&!x.clipStrokeId&&!x.radialPaintOf&&!x.text&&!x.fillColor&&x.points&&x.points.length>1);
+    const pick=outs.find(x=>clipped.has(x.id))||outs.find(x=>x.radialOf)||outs[0];
+    if(pick){selectedStrokeId=pick.id;try{syncStrokeSelectionUI();}catch(e){}}
+  }
+  if(!selectedStrokeId){setStatus('↻ Select a stroke or a group first (tap it in Edit mode), then tap Rotate.');return;}
   const p=$('rotatePanel'),was=p.style.display==='none';p.style.display='block';
   if(was){const vr=viewportOuter.getBoundingClientRect();positionFloatPanel('rotatePanel',vr.left+16,Math.max(vr.top+16,vr.bottom-p.offsetHeight-16));}
   updatePivotMarker();
@@ -19411,6 +19418,7 @@ function flowerFamilyIds(base){
   base.forEach(id=>fam.add(id));
   strokes.forEach(x=>{if(srcIds.has(x.id)||srcIds.has(x.radialOf))fam.add(x.id);});
   strokes.forEach(x=>{if(x.fillOf&&fam.has(x.fillOf))fam.add(x.id);});
+  strokes.forEach(x=>{if(x.clipStrokeId&&fam.has(x.clipStrokeId))fam.add(x.id);}); // paint inside a petal belongs to the flower
   return [...fam];
 }
 function quickDuplicate(){
