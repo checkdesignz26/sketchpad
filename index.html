@@ -551,7 +551,6 @@ html.in-suite .suite-only{display:block!important}
 #saveStatusPill.saving{opacity:.6;font-style:italic}#saveStatusPill.failed{opacity:1;color:#c0392b;font-weight:900}
 .tb-ov{display:none!important}
 #tbTimelapseBtn{position:relative}#tbTimelapseBtn.rec:after{content:"";position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:#e5383b;box-shadow:0 0 0 2px var(--btnBg,#fff)}
-#selMenuBtn{min-width:104px}
 #tbEditBtn.active{background:var(--accentTeal,#5cb8ab);color:#fff}
 .tb-row .tool-btn.active,.tb-row .tool-btn.sel-on{box-shadow:0 0 0 2px var(--pink)}
 #tbPaintBtn.active,#tbContBtn.active{background:linear-gradient(135deg,#3c82ff,#6aa5ff);color:#fff;border-color:#2563d9;box-shadow:0 0 0 3px rgba(60,130,255,.45),0 2px 8px rgba(0,0,0,.25);font-weight:800}
@@ -712,6 +711,7 @@ html.in-suite .suite-only{display:block!important}
 .rail-btn.open{border-color:var(--pink);background:var(--btnBg)}
 .rail-btn.on{background:linear-gradient(135deg,var(--purple),var(--pink));color:#fff;border-color:transparent;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .rail-btn.on.open{box-shadow:0 0 0 2px var(--sideBg),0 0 0 4px var(--pink)}
+.rail-pin{position:sticky;top:-8px;z-index:4;margin:-8px -5px 0;padding:8px 5px 0;width:calc(100% + 10px);display:flex;flex-direction:column;align-items:center;gap:3px;background:var(--sideBg);border-radius:22px 22px 0 0}
 .rail-sep{width:30px;height:1px;background:var(--line);margin:5px 0;flex:none}
 .rail-sw{width:26px;height:26px;border-radius:50%;border:2px solid var(--text);box-shadow:0 0 0 2px var(--sideBg) inset;pointer-events:none}
 #railTip{position:fixed;z-index:9000;display:none;padding:7px 12px;border-radius:10px;background:var(--text);color:var(--bg);font:800 14px system-ui,sans-serif;pointer-events:none;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.3)}
@@ -742,6 +742,26 @@ html.in-suite .suite-only{display:block!important}
 .fpanel.single .fp-body>.section>.section-title{display:none}
 #tbPenBtn,#tbEraserBtn,#tbSmudgeBtn,#tbBlendBrushBtn,#tbSymBtn,#tbTimelapseBtn,#tbTextBtn,#tbWarpBtn,#tbCloneBtn,#tbEditBtn{display:none!important}
 @media(max-width:900px){#toolRail{width:58px}.rail-btn{width:46px;height:46px}}
+
+/* Selection panel: compact collapsible sections, help buttons, room for the Patterns pill */
+.fpanel .fp-body{padding-bottom:64px}
+#fp-selection .section>.sec-head{pointer-events:auto!important;cursor:pointer}
+#fp-selection .section>.sec-head:after{display:block!important;content:"▾";margin-left:auto}
+#fp-selection .section.sec-collapsed>.sec-head:after{transform:rotate(-90deg)}
+#fp-selection .section{padding:8px 10px}
+#fp-selection .section.sel-hidden{display:none!important}
+.sel-q{flex:none;width:26px;height:26px;border-radius:13px;border:1px solid var(--line);background:transparent;color:var(--text);font:900 13px system-ui;display:inline-flex;align-items:center;justify-content:center;margin-left:auto;margin-right:4px;cursor:pointer;opacity:.8;pointer-events:auto}
+.sel-q+*:after,.sel-q~*{}
+.hhid:not(.hshow){display:none!important}
+.selgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.selgrid .btn{min-height:44px}
+.selgrid .btn.active{background:linear-gradient(135deg,var(--purple),var(--pink));color:#fff}
+.selsum{font-weight:800;font-size:13px;margin:2px 0 4px}
+details.selsame{margin-top:8px}.sel-motif-only{display:contents}.selgrid .selmulti{width:100%;min-height:44px}#fp-selection .section.sec-collapsed>.hint{display:none!important}details.selsame>summary::after{content:'▾';margin-left:auto;opacity:.7;transition:transform .15s}details.selsame:not([open])>summary::after{transform:rotate(-90deg)}details.selsame>summary .sel-q{margin-left:auto;order:2}details.selsame>summary::after{order:3;margin-left:4px}details.selsame>summary::marker{content:''}details.selsame>summary{list-style:none;cursor:pointer;font-weight:800;font-size:13px;min-height:36px;display:flex;align-items:center}
+
+.tb-icon,#tbMoreMain{min-width:48px;width:48px;height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.tb-icon .tb-ico,#tbMoreMain .tb-ico{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.tb-icon:disabled{opacity:.4}
 </style>
 
 </head>
@@ -1545,13 +1565,13 @@ html.in-suite .suite-only{display:block!important}
         <span id="saveStatusPill" class="tb-status" data-ovp="4" data-ovl="" title="Autosave status">Saved</span>
         <div class="toolbar-spacer"></div>
         
-        <button id="undoBtn" class="tool-btn" data-ovp="2" data-ovl="↩️ Undo">↩️ Undo</button>
-        <button id="redoBtn" class="tool-btn" data-ovp="3" data-ovl="↪️ Redo">↪️ Redo</button>
+        <button id="undoBtn" class="tool-btn tb-icon" data-ovp="2" data-ovl="↩️ Undo" aria-label="Undo" title="Undo"><svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+        <button id="redoBtn" class="tool-btn tb-icon" data-ovp="3" data-ovl="↪️ Redo" aria-label="Redo" title="Redo"><svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
         <button id="exportMenuBtn" class="tool-btn primary tb-fix" aria-haspopup="menu" aria-expanded="false" title="Export as image or SVG">📸 Export ▾</button>
-        <button id="tbMoreMain" class="tool-btn tb-more" aria-haspopup="menu" aria-expanded="false" style="display:none">⚙️ Settings</button>
+        <button id="tbMoreMain" class="tool-btn tb-more" aria-haspopup="menu" aria-expanded="false" style="display:none" aria-label="Settings" title="Settings"><svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
       </div>
       <div class="tb-row tb-canvas" id="tbCanvas">
-        <button id="selMenuBtn" class="tool-btn tb-fix" aria-haspopup="menu" aria-expanded="false" title="Select Area, Select All, Select same…">▭ Select ▾</button>
+        
         <button id="tbEditBtn" class="tool-btn tb-fix" title="Switch between drawing and editing (select, move, resize shapes and strokes)">↔️ Edit</button>
         <button id="tbQuickBtn" class="tool-btn" data-ovp="5" data-ovl="⚡ Quick actions" title="Quick actions panel: Select, Move, Duplicate, Delete, Erase — floats anywhere on the canvas">⚡</button>
         <button id="tbDupBtn" class="tool-btn" data-ovp="10" data-ovl="⧉ Duplicate" title="Duplicate the selected shape, stroke or picture (also: double-tap it)">⧉</button>
@@ -1696,7 +1716,7 @@ const canvas=document.getElementById('canvas'),mainCtx=canvas.getContext('2d'),w
 try{if(/[?&]suite\b/.test(location.search)||window.self!==window.top)document.documentElement.classList.add('in-suite');}catch(e){}
 if(window.navigator.standalone)document.documentElement.classList.add('is-standalone');
 const W=1800,H=1800,TILE=780,C=(W-TILE)/2;let TW=TILE,TH=TILE,CX=C,CY=C; // TILE = the tile's LONG side (always 780); TW x TH is the real repeat tile (rectangular cards), centred on the canvas
-const APP_V='v566-dev'; // keep in step with CACHE in sw.js
+const APP_V='v568-dev'; // keep in step with CACHE in sw.js
 let viewLocked=(function(){try{return localStorage.getItem('sp-viewLock')==='1';}catch(e){return false;}})(); // Lock view: finger pan / pinch no longer move the canvas
 let rotLocked=(function(){try{return localStorage.getItem('sp-rotLock')!=='0';}catch(e){return true;}})();
 let zoom=1,panX=0,panY=0,rot=0,showTiling=true,showGuides=sessionStorage.getItem('sp-showGuides')==='1',layout='grid',mode='draw';
@@ -5579,6 +5599,7 @@ function layersSelHighlight(){
   host.querySelectorAll('.layer-row').forEach(r=>{const t=r.querySelector('canvas.layer-thumb');const on=!!(t&&t.dataset.lid&&ids.has(t.dataset.lid));r.classList.toggle('canvas-sel',on);});
 }
 function syncStrokeSelectionUI(){
+  try{window.__spSelCtx&&window.__spSelCtx();}catch(e){}
   const sec=$('strokeSelectSection'),body=sec&&sec.closest&&sec.closest('.fp-body'),top=body?body.scrollTop:0;
   try{return syncStrokeSelectionUI0();}
   finally{try{renderWidthOverlay();}catch(e){}try{layersSelHighlight();}catch(e){}if(body&&top>0){if(body.scrollTop!==top)body.scrollTop=top;requestAnimationFrame(()=>{if(body.scrollTop<top&&sec.style.display!=='none')body.scrollTop=top;});}}
@@ -9062,6 +9083,7 @@ function editAllSelected(){
   box.querySelectorAll('.gh').forEach(h=>grpBindHandle(h,h.dataset.h));
 })();
 function updateSelectedControls(){
+ try{window.__spSelCtx&&window.__spSelCtx();}catch(e){}
  const m=getSel();
  if(m){$('motifScale').value=Math.round(m.s*100);$('motifScaleVal').textContent=Math.round(m.s*100)+'%';const al=Math.round((m.alpha==null?1:m.alpha)*100);$('motifAlpha').value=al;$('motifAlphaVal').textContent=al+'%';}
  const hasMotif=!!(m&&m.motifId);
@@ -17855,24 +17877,6 @@ function tbProjectItems(){
   ];
 }
 function hasClip(){try{const d=JSON.parse(localStorage.getItem('sp-clip')||'null');return !!(d&&d.strokes&&d.strokes.length);}catch(e){return false;}}
-function tbSelectMenu(anchor){
-  const area=!!($('selectAreaBtn').classList.contains('active'));
-  const hasStroke=!!selectedStrokeId;
-  tbMenu(anchor||$('selMenuBtn'),[
-    {head:'Select'},
-    {label:'▭ Select Area',sub:area?'ON · drag a box':'drag a box',on:area,run:pressLegacy('selectAreaBtn')},
-    {label:'☑️ Select All',sub:'all artwork',run:pressLegacy('selectAllBtn')},
-    {sep:1},{head:'Copy & paste between projects'},
-    {label:'📋 Copy selection',disabled:!hasStroke&&!(multiSel&&multiSel.strokeIds&&multiSel.strokeIds.length),sub:'',run:()=>copySelectionToClipboard()},
-    {label:'📥 Paste artwork',disabled:!hasClip(),sub:hasClip()?'onto the active layer':'nothing copied yet',run:()=>pasteFromClipboard()},
-    {sep:1},{head:'Select same as the selected stroke'},
-    {label:'🎯 Same colour',disabled:!hasStroke,sub:hasStroke?'':'select a stroke first',run:pressLegacy('selSameColourBtn')},
-    {label:'🎯 Same stroke',disabled:!hasStroke,sub:hasStroke?'brush + size':'',run:pressLegacy('selSameStrokeBtn')},
-    {label:'🎯 Same fill',disabled:!hasStroke,sub:hasStroke?'':'',run:pressLegacy('selSameFillBtn')},
-    {label:'🎯 Same opacity',disabled:!hasStroke,sub:hasStroke?'then set 100% in the panel':'',run:pressLegacy('selSameOpacityBtn')},
-    {label:'🎯 Same style',disabled:!hasStroke,sub:hasStroke?'brush, size, opacity, colour, fill':'',run:pressLegacy('selSameStyleBtn')},
-  ]);
-}
 function tbExportMenu(){
   tbMenu($('exportMenuBtn'),[
     {head:'Export'},
@@ -17883,12 +17887,7 @@ function tbExportMenu(){
   ]);
 }
 // keep the Select button honest about an active selection tool
-function tbSyncSelect(){
-  const b=$('selMenuBtn');if(!b)return;
-  const area=$('selectAreaBtn').classList.contains('active');
-  b.classList.toggle('sel-on',area);
-  b.textContent=area?'▭ Select Area ON ▾':(multiSel?'☑️ Selection ▾':'▭ Select ▾');
-}
+function tbSyncSelect(){}
 // Brush / eraser size cursor: a ring the size of the brush follows the pointer (mouse, or Pencil hover / contact) while a drawing brush or the eraser is active. View menu → Brush cursor turns it off.
 let brushCursorOn=(()=>{try{return localStorage.getItem('sp-brushCursor')!=='0';}catch(e){return true;}})();
 const brushCursorEl=(()=>{const d=document.createElement('div');d.id='brushCursor';d.setAttribute('aria-hidden','true');d.style.cssText='position:fixed;left:0;top:0;display:none;pointer-events:none;z-index:150;border-radius:50%;box-sizing:border-box;border:1.5px solid rgba(0,0,0,.85);box-shadow:0 0 0 1.5px rgba(255,255,255,.9),inset 0 0 0 1.5px rgba(255,255,255,.9);transform:translate(-50%,-50%)';document.body.appendChild(d);return d;})();
@@ -18082,7 +18081,6 @@ function tbMoreMenu(btn){
   const main=btn.id==='tbMoreMain';
   tbMenu(btn,()=>main?tbSettingsItems(btn):tbCanvasItems(btn));
 }
-$('selMenuBtn').onclick=()=>tbSelectMenu();
 $('exportMenuBtn').onclick=tbExportMenu;
 $('tbMoreMain').onclick=()=>{try{tbMoreMenu($('tbMoreMain'));}catch(e){showErrToast('More menu: '+(e&&e.message||e));}};
 $('tbMoreCanvas').onclick=()=>{try{tbMoreMenu($('tbMoreCanvas'));}catch(e){showErrToast('More menu: '+(e&&e.message||e));}};
@@ -19969,6 +19967,7 @@ window.__sketchpadDescribe=(a,b)=>describeChange(a,b);
 window.__sketchpadPush=()=>{rebuildAllLayers();pushHist();redraw();};
 window.__sketchpadBlurTest={filterOK:()=>blurFilterOK(),force:v=>{_blurFilterOK=v;},semi:()=>{updateComposite();const d=compositeCtx.getImageData(0,0,W,H).data;let semi=0,solid=0;for(let i=3;i<d.length;i+=4){if(d[i]>8&&d[i]<200)semi++;else if(d[i]>=200)solid++;}return [semi,solid];},hi:async n=>{const c=await buildHiRes(n,true);const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let semi=0;for(let i=3;i<d.length;i+=4)if(d[i]>8&&d[i]<200)semi++;return semi;}};
 window.__sketchpadCollection={get:()=>coll,history:()=>({n:history.length,i:hIndex}),colNew,colDuplicate,colDupRevert,colMoveTo,liquifyPresent:()=>liquifyPresent(strokes),colSwitch,colMove,colDelete,colRename,colRevertPattern,colExportAll,buildDocObject,applyDocObject,liquifyRevertLayers:()=>liquifyRevertLayers(layers,'test')};
+window.__spSel={deselect:()=>{selectedStrokeId=null;selected=null;multiSel=null;groupInsideId=null;try{if($('selectAreaBtn').classList.contains('active'))$('selectAreaBtn').click();}catch(e){}try{syncStrokeSelectionUI();updateSelectedControls();updateGroupBox();}catch(e){}try{redraw();}catch(e){}},copy:()=>copySelectionToClipboard(),paste:()=>pasteFromClipboard(),hasClip,state:()=>({stroke:!!selectedStrokeId,motif:!!selected,multi:multiSel?{s:(multiSel.strokeIds||[]).length,p:(multiSel.placedIds||[]).length}:null,multiToggle:/On/.test(($('multiSelectToggle')||{}).textContent||'')})};
 window.__sketchpadInternals=()=>({sgAngleLock,updateGroupBox,sgSnap,sgSnapScale,sgSnapEdge,sgSpaceCands,sgBegin,sgBoxOfStroke,sgState:()=>({on:sgOn,t:sgT}),cmExtractColoursFromImage,cmExtractInfo:()=>cmExtractInfo,wpApply,renderBrushStrokeCapped,dashPieces,dashSeq,svgStrokeOutline,setMulti,syncStrokeSelectionUI,pushHist,undo,redo,blendInstall,blendSpecOf,radialSync,layers,strokes,rebuildAllLayers,pixTotal,segVerBump:()=>{segVer++;compositeDirty=true;redraw();}});
 window.__sketchpadLayerInfo=()=>{updateDisplayComposite();updateComposite();
   const cmp=document.createElement('canvas');cmp.width=W/4;cmp.height=H/4;const c=cmp.getContext('2d');
@@ -21843,7 +21842,7 @@ SPFonts.init().then(()=>{txRefreshMissing();});
     shapes:{title:'Shapes',icon:'shapes',get:()=>[$('shapesSection')]},
     fill:{title:'Area fill',icon:'fill',get:()=>[$('areaFillSection')]},
     text:{title:'Text',icon:'text',get:()=>[$('textSection')]},
-    selection:{title:'Selection',icon:'select',get:()=>[secByTitle(/selected motif/i),$('alignSection'),$('strokeSelectSection')]},
+    selection:{title:'Selection',icon:'select',get:()=>window.__selSecs()},
     layers:{title:'Layers',icon:'layers',pin:true,get:()=>[$('layersSection')]},
     library:{title:'Motifs & library',icon:'library',get:()=>[...upl,secByTitle(/motif tray/i),secByTitle(/svg tray/i),secByTitle(/background pattern/i),secByTitle(/^\W*Templates\s*$/i),secByTitle(/trace reference/i)]},
     boolean:{title:'Shape builder',icon:'bool',pin:true,get:()=>[$('booleanSection')]},
@@ -21859,6 +21858,7 @@ SPFonts.init().then(()=>{txRefreshMissing();});
   };
   // ---- rail buttons: proxy = the existing top-bar button that actually selects the tool ----
   const TOOLS=[
+    {id:'select',label:'Selection (select & edit)',icon:'select',proxy:'tbEditBtn',panel:'selection',pinTop:1},
     {id:'brush',label:'Brush',icon:'pencil',proxy:'tbPencilBtn',panel:'brush'},
     {id:'pen',label:'Pen',icon:'pen',proxy:'tbPenBtn',panel:'brush'},
     {id:'eraser',label:'Eraser',icon:'eraser',proxy:'tbEraserBtn',panel:'brush'},
@@ -21870,7 +21870,6 @@ SPFonts.init().then(()=>{txRefreshMissing();});
     {id:'repeat',label:'Repeat & tiling',icon:'repeat',panel:'repeat'},
     {id:'templates',label:'Pattern Templates (layout guides)',icon:'tpl',panel:'templates'},
     {sep:1},
-    {id:'select',label:'Select & edit',icon:'select',proxy:'tbEditBtn',panel:'selection'},
     {id:'shapes',label:'Shapes',icon:'shapes',panel:'shapes'},
     {id:'boolean',label:'Shape builder (Add, Subtract, Intersect, Xor, Divide)',icon:'bool',panel:'boolean'},
     {id:'contour',label:'Contour copies & round corners',icon:'contour',panel:'contour'},
@@ -21936,7 +21935,7 @@ SPFonts.init().then(()=>{txRefreshMissing();});
   }
   function fill(p){
     const secs=PANELS[p.id].get().filter(Boolean);
-    let n=0;secs.forEach(sec=>{if(sec.parentNode!==p.body){sec.classList.remove('sec-collapsed','kf-hide');p.body.appendChild(sec);}if(sec.matches('section.section'))n++;});
+    let n=0;secs.forEach(sec=>{if(sec.parentNode!==p.body){if(p.id!=='selection')sec.classList.remove('sec-collapsed');sec.classList.remove('kf-hide');p.body.appendChild(sec);}if(sec.matches('section.section'))n++;});
     p.secs=secs;p.el.classList.toggle('single',secs.filter(s=>s.matches('section.section')).length<=1);
   }
   function syncPanel(p){
@@ -21977,6 +21976,7 @@ SPFonts.init().then(()=>{txRefreshMissing();});
     }
     syncPanel(p);refreshDocks();
     try{const b=p.body;b.scrollTop=0;}catch(e){}
+    if(id==='selection'){try{window.__spSelCtx&&window.__spSelCtx();}catch(e){}}
     if(id==='colour'){try{window.__colOnOpen&&window.__colOnOpen();}catch(e){}}
     if(id==='width'){try{window.__wpPanel(true);}catch(e){console.warn(e);}}
     if(id==='mug'){try{window.__mugOnOpen&&window.__mugOnOpen();}catch(e){}}
@@ -22050,14 +22050,135 @@ SPFonts.init().then(()=>{txRefreshMissing();});
     };
     head.addEventListener('pointerup',end);head.addEventListener('pointercancel',end);head.addEventListener('lostpointercapture',end);
   }
+
+  // ===== Selection panel: Selection tools / Select same / Transform / Align & Distribute / Additional actions =====
+  (function(){
+    const fold=(()=>{try{return JSON.parse(localStorage.getItem('sp-selFold2')||'{}')||{};}catch(e){return {};}})();
+    const saveFold=()=>{try{localStorage.setItem('sp-selFold2',JSON.stringify(fold));}catch(e){}};
+    let built=null,sum,btnCopy,btnPaste,btnArea,btnDesel,sameBtns=[];
+    const mk=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
+    const legacy=id=>()=>{const b=$(id);if(b)b.click();setTimeout(()=>window.__spSelCtx&&window.__spSelCtx(),60);};
+    const OPEN_BY_DEFAULT={};
+    function helpBtn(host,targets){
+      const q=mk('button','sel-q','?');q.type='button';q.setAttribute('aria-label','What does this do?');
+      q.onclick=e=>{e.stopPropagation();e.preventDefault();const on=!targets[0].classList.contains('hshow');targets.forEach(t=>t.classList.toggle('hshow',on));};
+      host.appendChild(q);return q;
+    }
+    function sect(key,title,collapsible){
+      const sec=mk('section','section');sec.id='sel_'+key;
+      const t=mk('div','section-title',title);sec.appendChild(t);
+      if(collapsible){
+        t.classList.add('sec-head');t.setAttribute('role','button');
+        const closed=fold[key]===undefined?!OPEN_BY_DEFAULT[key]:fold[key]===1;
+        if(closed)sec.classList.add('sec-collapsed');
+        t.addEventListener('click',e=>{if(e.target.closest('.sel-q'))return;sec.classList.toggle('sec-collapsed');fold[key]=sec.classList.contains('sec-collapsed')?1:0;saveFold();});
+      }
+      return sec;
+    }
+    function build(){
+      if(built)return built;
+      // 1. Selection tools (always visible)
+      const top=sect('tools','▭ Selection tools',false);top.id='selTopSection';
+      sum=mk('div','selsum','Nothing selected');sum.id='selSummary';top.appendChild(sum);
+      const g=mk('div','selgrid');
+      const bt=(l,fn)=>{const b=mk('button','btn mini',l);b.type='button';b.onclick=fn;return b;};
+      btnArea=bt('▭ Select Area',legacy('selectAreaBtn'));
+      const bAll=bt('☑️ Select All',legacy('selectAllBtn'));
+      btnDesel=bt('✖ Deselect',()=>{window.__spSel.deselect();setTimeout(()=>window.__spSelCtx(),60);});
+      const mt=$('multiSelectToggle');
+      btnCopy=bt('📋 Copy',()=>{window.__spSel.copy();setTimeout(()=>window.__spSelCtx(),60);});
+      btnPaste=bt('📥 Paste',()=>{window.__spSel.paste();});
+      g.append(btnArea,bAll,btnDesel);if(mt){mt.style.width='';mt.classList.add('selmulti');g.appendChild(mt);}g.append(btnCopy,btnPaste);
+      top.appendChild(g);
+      const h=mk('div','hint hhid','Select Area: drag a box round one drawing to select just that. Select All: all your artwork (not the background or guides). Deselect clears the selection. Multi-Select (for aligning motifs): on, tap motifs on the canvas to add or remove them from the alignment selection instead of single-selecting. Copy takes the selected artwork so you can Paste it onto the active layer, in this project or any other.');
+      top.appendChild(h);helpBtn(top.firstChild,[h]);
+      // 2. Select same
+      const same=sect('same','🎯 Select same',true);
+      const g2=mk('div','selgrid');
+      [['Colour','selSameColourBtn'],['Stroke','selSameStrokeBtn'],['Fill','selSameFillBtn'],['Opacity','selSameOpacityBtn'],['Style','selSameStyleBtn']].forEach(([l,id])=>{const b=bt(l,legacy(id));sameBtns.push(b);g2.appendChild(b);});
+      same.appendChild(g2);
+      const h2=mk('div','hint hhid','Select a stroke first, then pick what to match. Stroke matches brush and size; Style matches brush, size, opacity, colour and fill. After Opacity you can set 100% in the stroke settings.');same.appendChild(h2);helpBtn(same.firstChild,[h2]);
+      // 3. Transform
+      const old=[...document.querySelectorAll('section.section')].find(x=>{const t=x.querySelector(':scope > .section-title');return t&&/selected motif/i.test(t.textContent);});
+      const tr=sect('transform','📐 Transform',true),act=sect('actions','🧰 Additional actions',true);
+      const rowOf=id=>{const e=old&&old.querySelector('#'+id);return e&&e.closest('.row');};
+      const sl=el=>el&&el.closest('.slider-row');
+      if(old){
+        const xf=old.querySelector('.xfOpenBtn');if(xf)tr.appendChild(xf.closest('.row'));
+        const m=mk('div','sel-motif-only');
+        [sl(old.querySelector('#motifScale')),sl(old.querySelector('#motifAlpha')),rowOf('rotL')].forEach(e=>e&&m.appendChild(e));
+        tr.appendChild(m);
+        const del=old.querySelector('#deleteSel');
+        ['trimMotifBtn','editMotifBtn','blendMotifBtn','duplicateMotifBtn','releaseMotifBtn'].forEach(id=>{const r=rowOf(id);if(r)act.appendChild(r);});
+        // Delete sits last
+        const dr=del&&del.closest('.row');
+        // the delete button shares a row with rotate/flip: move it out into its own row
+        if(del){const r2=mk('div','row');r2.style.marginTop='6px';r2.appendChild(del);act.appendChild(r2);}
+        old.style.display='none';old.classList.add('sel-old');
+        // lengthy tooltips as help: collect titles of action buttons
+        const tips=[...act.querySelectorAll('button[title]')].map(b=>b.textContent.trim()+': '+b.title).filter(Boolean);
+        if(tips.length){const hh=mk('div','hint hhid',tips.join('  •  '));act.appendChild(hh);helpBtn(act.firstChild,[hh]);}
+      }
+      // 4. Align & Distribute
+      const al=$('alignSection');
+      if(al){
+        const t=al.querySelector(':scope > .section-title');if(t)t.textContent='📐 Align & Distribute';
+        const mh=$('multiSelectHint');if(mh){mh.classList.add('hhid');top.appendChild(mh);}
+        const tt=al.querySelector(':scope > .section-title');tt.classList.add('sec-head');tt.setAttribute('role','button');
+        const hints=[...al.querySelectorAll('.hint')].filter(x=>x.id!=='alignCountHint');hints.forEach(x=>x.classList.add('hhid'));if(hints.length)helpBtn(tt,hints);
+        const closed=fold.align===undefined?true:fold.align===1;if(closed)al.classList.add('sec-collapsed');
+        tt.addEventListener('click',e=>{if(e.target.closest('.sel-q'))return;al.classList.toggle('sec-collapsed');fold.align=al.classList.contains('sec-collapsed')?1:0;saveFold();});
+      }
+      // 5. Selected stroke (existing section, unchanged apart from collapsing and help)
+      const ss=$('strokeSelectSection');
+      if(ss){
+        const tt=ss.querySelector(':scope > .section-title');tt.classList.add('sec-head');tt.setAttribute('role','button');
+        const hints=[...ss.querySelectorAll('.hint')].filter(x=>!/^(alignCountHint|paintInsideHint)$/.test(x.id)&&!/sizeHint|capHint/.test(x.className));hints.forEach(x=>x.classList.add('hhid'));if(hints.length)helpBtn(tt,hints);
+        if(fold.stroke===1)ss.classList.add('sec-collapsed');
+        tt.addEventListener('click',e=>{if(e.target.closest('.sel-q'))return;ss.classList.toggle('sec-collapsed');fold.stroke=ss.classList.contains('sec-collapsed')?1:0;saveFold();});
+      }
+      built=[top,same,tr,al,act,ss];
+      built.forEach((x,i)=>{});
+      built._tr=tr;built._act=act;built._same=same;
+      return built;
+    }
+    window.__selSecs=()=>build();
+    let lastKey='';
+    window.__spSelCtx=function(){
+      if(!built)return;
+      const st=window.__spSel&&window.__spSel.state();if(!st)return;
+      const hasSel=!!(st.stroke||st.multi);
+      let txt='Nothing selected — tap artwork or use Select Area';
+      if(st.multi){const a=st.multi.s,b=st.multi.p;txt='Artwork selection: '+[a?a+' stroke'+(a===1?'':'s'):'',b?b+' motif'+(b===1?'':'s'):''].filter(Boolean).join(' + ');}
+      else if(st.stroke)txt='1 stroke / shape selected';
+      else if(st.motif)txt='1 motif selected';
+      if(st.multiToggle)txt+=' · motif alignment multi-select is on';
+      sum.textContent=txt;
+      btnCopy.disabled=!hasSel;btnDesel.disabled=!(hasSel||st.motif);
+      btnPaste.disabled=!window.__spSel.hasClip();
+      sameBtns.forEach(b=>b.disabled=!st.stroke);
+      const sa=$('selectAreaBtn');if(sa)btnArea.classList.toggle('active',sa.classList.contains('active'));
+      built._tr.querySelector('.sel-motif-only').style.display=st.motif?'':'none';
+      built._act.style.display=st.motif?'':'none';
+      const key=(st.motif?'m':'')+(st.stroke?'s':'')+(st.multi?'u':'');
+      if(key!==lastKey){lastKey=key;
+        const open=(sec,k)=>{if(sec&&sec.classList.contains('sec-collapsed')){sec.classList.remove('sec-collapsed');fold[k]=0;saveFold();}};
+        if(st.motif){open(built._tr,'transform');open(built._act,'actions');}
+        if(st.stroke)open($('strokeSelectSection'),'stroke');
+      }
+    };
+    const sa=$('selectAreaBtn');if(sa)try{new MutationObserver(()=>window.__spSelCtx()).observe(sa,{attributes:true,attributeFilter:['class']});}catch(e){}
+    const mt=$('multiSelectToggle');if(mt)try{new MutationObserver(()=>window.__spSelCtx()).observe(mt,{childList:true,characterData:true,subtree:true});}catch(e){}
+  })();
   // ---- rail ----
   const btnFor={};
   function buildRail(){
+    const pinHost=document.createElement('div');pinHost.className='rail-pin';rail.appendChild(pinHost);
     TOOLS.forEach(t=>{
       if(t.sep){const d=document.createElement('div');d.className='rail-sep';rail.appendChild(d);return;}
       const b=document.createElement('button');b.type='button';b.className='rail-btn';b.dataset.tool=t.id;b.setAttribute('aria-label',t.label);b.title=t.label;
       b.innerHTML=t.swatch?'<span class="rail-sw" id="railSw"></span>':svg(t.icon);
-      rail.appendChild(b);btnFor[t.id]=b;
+      if(t.pinTop){pinHost.appendChild(b);const d=document.createElement('div');d.className='rail-sep';pinHost.appendChild(d);}else rail.appendChild(b);btnFor[t.id]=b;
       attachPress(b,t);
     });
   }
