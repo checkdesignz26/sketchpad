@@ -53,4 +53,24 @@ if [ -f "$PODFILE" ]; then
   fi
 fi
 
+# App icon: use the real Pattern Sketch artwork (icons/icon-1024.png, flat 1024x1024, no transparency)
+# instead of Capacitor's default blue-X placeholder.
+ICON_SRC="icons/icon-1024.png"
+ICONSET="ios/App/App/Assets.xcassets/AppIcon.appiconset"
+if [ -f "$ICON_SRC" ] && [ -d "ios/App/App/Assets.xcassets" ]; then
+  rm -rf "$ICONSET"; mkdir -p "$ICONSET"
+  cp "$ICON_SRC" "$ICONSET/AppIcon-1024.png"
+  cat > "$ICONSET/Contents.json" <<'JSON'
+{
+  "images" : [
+    { "filename" : "AppIcon-1024.png", "idiom" : "universal", "platform" : "ios", "size" : "1024x1024" }
+  ],
+  "info" : { "author" : "xcode", "version" : 1 }
+}
+JSON
+  echo "App icon installed from $ICON_SRC"
+else
+  echo "WARNING: app icon not installed ($ICON_SRC or Assets.xcassets missing)"
+fi
+
 echo "iOS project configured for iPad."
