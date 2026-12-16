@@ -605,6 +605,7 @@ html.in-suite .suite-only{display:block!important}
 .tb-zoomhead{font-size:26px;font-weight:900;text-align:center;padding:2px 0 6px}
 .tb-side{flex:none;min-height:34px;padding:4px 10px;border-radius:9px;border:1px solid var(--btnBorder);background:var(--btnBg);color:var(--text);font:inherit;font-size:13px;font-weight:800;cursor:pointer;margin-left:6px}
 .tb-item.sw{cursor:pointer}
+.pj-cur{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 14px;background:var(--panel2,transparent)}.pj-cur-n{font-size:18px;font-weight:900;margin:2px 0 4px;overflow-wrap:anywhere}.pj-cur-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;margin-top:10px}.pj-cur-grid .btn{min-height:44px;text-align:left}
 .tb-sep{height:1px;background:var(--line);margin:6px 4px}
 .tb-head{font-size:11.5px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;opacity:.6;padding:8px 12px 2px}
 #zoomPopover,#viewPopover,#svgPopover,#hiPopover,#expPopover{left:auto;right:12px;top:12px}
@@ -1539,11 +1540,11 @@ html.in-suite .suite-only{display:block!important}
     <div class="toolbar tb2" id="toolbar">
       <div class="tb-row tb-main" id="tbMain">
         <button id="projectsBtn" class="tool-btn primary tb-fix" title="Your projects and folders">📁 Projects</button>
-        <button id="projNameChip" class="tb-name" aria-haspopup="menu" aria-expanded="false" title="Project menu: New, Save, Download, Import, Earlier saves"><span id="projNameTxt" class="tb-two"><span class="tb-cap">Project</span><span class="tb-nm">…</span></span><span class="tb-caret">▾</span></button>
+        <button id="projNameChip" class="tb-name" style="display:none" tabindex="-1" aria-hidden="true" aria-haspopup="menu" aria-expanded="false" title="Project menu: New, Save, Download, Import, Earlier saves"><span id="projNameTxt" class="tb-two"><span class="tb-cap">Project</span><span class="tb-nm">…</span></span><span class="tb-caret">▾</span></button>
         <button id="patNameChip" class="tb-name two" style="display:none" title="Current pattern — tap to rename it">…</button>
         <span id="saveStatusPill" class="tb-status" data-ovp="4" data-ovl="" title="Autosave status">Saved</span>
         <div class="toolbar-spacer"></div>
-        <button id="fingerBtn" class="tool-btn" data-ovp="2.5" data-ovl="☝️ Draw with finger" aria-pressed="false" title="Draw with Finger: ON = one finger uses the selected tool, two fingers pan and zoom. OFF = Pencil draws, fingers pan and zoom.">☝️ Finger Off</button>
+        
         <button id="undoBtn" class="tool-btn" data-ovp="2" data-ovl="↩️ Undo">↩️ Undo</button>
         <button id="redoBtn" class="tool-btn" data-ovp="3" data-ovl="↪️ Redo">↪️ Redo</button>
         <button id="exportMenuBtn" class="tool-btn primary tb-fix" aria-haspopup="menu" aria-expanded="false" title="Export as image or SVG">📸 Export ▾</button>
@@ -1695,7 +1696,7 @@ const canvas=document.getElementById('canvas'),mainCtx=canvas.getContext('2d'),w
 try{if(/[?&]suite\b/.test(location.search)||window.self!==window.top)document.documentElement.classList.add('in-suite');}catch(e){}
 if(window.navigator.standalone)document.documentElement.classList.add('is-standalone');
 const W=1800,H=1800,TILE=780,C=(W-TILE)/2;let TW=TILE,TH=TILE,CX=C,CY=C; // TILE = the tile's LONG side (always 780); TW x TH is the real repeat tile (rectangular cards), centred on the canvas
-const APP_V='v565-dev'; // keep in step with CACHE in sw.js
+const APP_V='v566-dev'; // keep in step with CACHE in sw.js
 let viewLocked=(function(){try{return localStorage.getItem('sp-viewLock')==='1';}catch(e){return false;}})(); // Lock view: finger pan / pinch no longer move the canvas
 let rotLocked=(function(){try{return localStorage.getItem('sp-rotLock')!=='0';}catch(e){return true;}})();
 let zoom=1,panX=0,panY=0,rot=0,showTiling=true,showGuides=sessionStorage.getItem('sp-showGuides')==='1',layout='grid',mode='draw';
@@ -2763,10 +2764,8 @@ function fingerGestureStart(){
 }
 function setFingerDraw(v){
   fingerDraw=!!v;try{localStorage.setItem('sp-fingerDraw',fingerDraw?'1':'0');}catch(e){}
-  const b=document.getElementById('fingerBtn');if(b){b.classList.toggle('active',fingerDraw);b.setAttribute('aria-pressed',fingerDraw?'true':'false');b.textContent='☝️ Finger '+(fingerDraw?'On':'Off');b.dataset.ovl='☝️ Draw with finger: '+(fingerDraw?'On':'Off');}
-  try{setStatus(fingerDraw?'☝️ Finger drawing is ON — one finger uses the selected tool, two fingers pan and zoom. Pencil still works as usual.':'✏️ Finger drawing is OFF — fingers pan and zoom, Pencil draws.');}catch(e){}
+    try{setStatus(fingerDraw?'☝️ Finger drawing is ON — one finger uses the selected tool, two fingers pan and zoom. Pencil still works as usual.':'✏️ Finger drawing is OFF — fingers pan and zoom, Pencil draws.');}catch(e){}
 }
-document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('fingerBtn');if(b){b.addEventListener('click',()=>setFingerDraw(!fingerDraw));fingerDraw=!!fingerDraw;b.classList.toggle('active',fingerDraw);b.setAttribute('aria-pressed',fingerDraw?'true':'false');b.textContent='☝️ Finger '+(fingerDraw?'On':'Off');}});
 ['gesturestart','gesturechange'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false})); // no Safari page-zoom under the canvas
 function currentBrushIdForSettings(){return eraserActive?'eraser':activeBrushId;}
 function currentSettings(){return BrushEngine.getSettings(currentBrushIdForSettings());}
@@ -16207,7 +16206,7 @@ function syncProjectName(){
   const c=$('projNameChip');if(!c)return;
   const two=(cap,nm)=>{const a=document.createElement('span');a.className='tb-cap';a.textContent=cap;const b=document.createElement('span');b.className='tb-nm';b.textContent=nm;return [a,b];};
   const tx=$('projNameTxt');if(tx){tx.replaceChildren(...two('📄 Project',activeProject?activeProject.name:'No project open'));}
-  try{const pc=$('patNameChip'),q=colActive();if(pc){pc.style.display=(activeProject&&q)?'':'none';pc.replaceChildren(Object.assign(document.createElement('span'),{className:'tb-two'},{}));{const w=pc.firstChild;two('🧩 Pattern',q?q.name:'').forEach(n=>w.appendChild(n));}pc.title='Current pattern “'+(q?q.name:'')+'” — tap to rename it';pc.onclick=()=>{const a=colActive();if(a)colRename(a.id);};}}catch(e){}
+  try{const pc=$('patNameChip'),q=colActive();if(pc){pc.style.display=activeProject?'':'none';pc.replaceChildren(Object.assign(document.createElement('span'),{className:'tb-two'},{}));{const w=pc.firstChild;const multi=coll&&coll.list.length>1;two(multi&&activeProject?'📄 '+activeProject.name:'🧩 Pattern',q?q.name:(activeProject?activeProject.name:'')).forEach(n=>w.appendChild(n));}pc.title=q?('Current pattern “'+q.name+'” — tap to rename it'):'Rename this project';pc.onclick=()=>{const a=colActive();if(a)colRename(a.id);else if(activeProject)renameProject(activeProject.id);};}}catch(e){}
   c.title=activeProject?activeProject.name+' — project menu':'';
   try{document.title=(activeProject?activeProject.name+' — ':'')+'Pattern Sketch';}catch(e){}
 }
@@ -16619,6 +16618,17 @@ async function renderProjects(){
       const bar2=pjEl('div','pj-backupbar');bar2.appendChild(pjEl('span',null,ag==null?'💾 You have not backed up yet. If the iPad ever clears this app’s storage, your projects would be lost.':'💾 Last backup: '+Math.floor(ag)+' days ago.'));
       const bb=pjEl('button','btn primary','Back up now');bb.onclick=backupAll;bar2.appendChild(bb);body.appendChild(bar2);
     }
+  }
+  if(activeProject&&pjView!=='trash'){
+    const cur=pjEl('div','pj-cur');
+    cur.appendChild(pjEl('div','pj-hero-k','Current project'));
+    cur.appendChild(pjEl('div','pj-cur-n','📄 '+activeProject.name));
+    const q=colActive();
+    if(coll&&coll.list.length>1&&q)cur.appendChild(pjEl('div','pj-meta','Editing pattern “'+q.name+'” · '+coll.list.length+' patterns in this project'));
+    const pill=$('saveStatusPill');if(pill&&pill.textContent)cur.appendChild(pjEl('div','pj-meta',pill.textContent));
+    const grid=pjEl('div','pj-cur-grid');
+    tbProjectItems().forEach(it=>{if(it.sep||it.head||it.disabled&&false)return;if(/^Saved|^Saving|^Unsaved/.test(it.label||''))return;const b=pjEl('button','btn',it.label);if(it.disabled)b.disabled=true;if(it.sub)b.title=it.sub;b.onclick=()=>{closeProjects(true);try{it.run&&it.run();}catch(e){console.warn(e);}};grid.appendChild(b);});
+    cur.appendChild(grid);body.appendChild(cur);
   }
   const h=pjEl('div','pj-h',head);body.appendChild(h);
   if(bar)body.appendChild(bar);
@@ -17823,9 +17833,9 @@ function tbMenu(anchor,items){
   tbOpen={el,anchor};try{anchor.setAttribute('aria-expanded','true');}catch(e){}
 }
 const pressLegacy=id=>()=>{const b=$(id);if(b)b.click();};
-function tbProjectMenu(){
+function tbProjectItems(){
   const nm=activeProject?activeProject.name:'No project open';
-  tbMenu($('projNameChip'),[
+  return [
     {head:nm},
     {label:(()=>{const t=$('saveStatusPill').textContent;return t&&!/^Saved/.test(t)?t:(lastSavedAt?'Saved '+new Date(lastSavedAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):(t||'Saved'));})(),disabled:true},
     {label:'🗂 Pattern collection',sub:(coll&&coll.list.length>1)?coll.list.length+' patterns':'add more patterns',disabled:!activeProject,run:colOpenStrip},
@@ -17842,7 +17852,7 @@ function tbProjectMenu(){
     {label:'🔲 Watermark grid…',disabled:!activeProject,run:()=>watermarkGridFlow()},
     {label:'🔤 Give each text its own layer',disabled:!activeProject,run:()=>txTidyLayers()},
     {label:'🧹 Remove empty layers',sub:'left over from one-layer-per-stroke',disabled:!activeProject,run:()=>{const n=pruneEmptyLayers('named');if(n){pushHist();redraw();}setStatus(n?'🧹 Removed '+n+' empty layer'+(n===1?'':'s')+'. Undo brings them back.':'No empty Stroke or Shape layers to remove.');}},
-  ]);
+  ];
 }
 function hasClip(){try{const d=JSON.parse(localStorage.getItem('sp-clip')||'null');return !!(d&&d.strokes&&d.strokes.length);}catch(e){return false;}}
 function tbSelectMenu(anchor){
@@ -18019,6 +18029,7 @@ function tbMovedItems(btn){
 }
 function tbSettingsItems(btn){
   const items=[{head:'Settings'},{head:'Drawing'},
+    {label:'Draw with finger',sw:!!fingerDraw,keep:true,help:'On: one finger uses the selected tool and two fingers pan and zoom. Off: only the Apple Pencil draws, and fingers pan and zoom.',run:()=>setFingerDraw(!fingerDraw)},
     {label:'Hold to snap shapes',sw:!!holdSnap,keep:true,help:'Pause the pencil at the end of a drawing and it turns into a clean ellipse, square or line. Turn off to keep leaf-like freehand shapes.',run:()=>{holdSnap=!holdSnap;try{localStorage.setItem('sp-holdSnap',holdSnap?'1':'0');}catch(e){}setStatus(holdSnap?'✨ Hold to snap shapes is on: pausing the pencil at the end of a drawing makes a clean shape.':'✨ Hold to snap shapes is off: your freehand shapes stay as you drew them.');}},
     {label:'Auto-straighten long lines',sw:!!autoStraight,keep:true,help:'A long, nearly straight line snaps to a clean horizontal or vertical line. Undo removes it.',run:()=>{autoStraight=!autoStraight;try{localStorage.setItem('sp-autoStraight',autoStraight?'1':'0');}catch(e){}setStatus(autoStraight?'📏 Auto-straighten is on: long, nearly straight lines snap to horizontal or vertical.':'📏 Auto-straighten is off.');}},
     {label:'Stay in Draw',sw:!!drawLock,keep:true,help:'Stops accidental Edit: the app will not jump into Edit by itself, and the Edit button needs two taps.',run:()=>{drawLock=!drawLock;try{localStorage.setItem('sp-drawLock',drawLock?'1':'0');}catch(e){}if(drawLock&&mode==='edit'){$('drawModeBtn').click();}setStatus(drawLock?'🔒 Stay in Draw is on. The app will not jump into Edit by itself, and the Edit button needs two taps.':'🔓 Stay in Draw is off.');}},
@@ -18071,7 +18082,6 @@ function tbMoreMenu(btn){
   const main=btn.id==='tbMoreMain';
   tbMenu(btn,()=>main?tbSettingsItems(btn):tbCanvasItems(btn));
 }
-$('projNameChip').onclick=tbProjectMenu;
 $('selMenuBtn').onclick=()=>tbSelectMenu();
 $('exportMenuBtn').onclick=tbExportMenu;
 $('tbMoreMain').onclick=()=>{try{tbMoreMenu($('tbMoreMain'));}catch(e){showErrToast('More menu: '+(e&&e.message||e));}};
