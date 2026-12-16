@@ -585,6 +585,26 @@ html.in-suite .suite-only{display:block!important}
 .tb-item:active{background:var(--accentPurple)}.tb-item.on{background:var(--accentPurple);box-shadow:inset 0 0 0 2px var(--pink)}
 .tb-item:disabled{opacity:.4;cursor:default}
 .tb-item .tb-sub{margin-left:auto;font-size:12px;opacity:.7;font-weight:700;padding-left:8px;text-align:right}
+
+.tb-item .tb-q{flex:none;width:26px;height:26px;border-radius:13px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;border:1px solid var(--line);opacity:.75;margin-left:2px}
+.tb-item .tb-r{margin-left:auto;display:inline-flex;align-items:center;gap:8px;flex:none}
+.tb-item .tb-val{font-size:13px;opacity:.75;font-weight:800}
+.tb-sw{position:relative;flex:none;width:46px;height:28px;border-radius:14px;background:var(--btnBg);border:1px solid var(--btnBorder);transition:background .15s}
+.tb-sw i{position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:11px;background:var(--muted,#999);transition:left .15s,background .15s}
+.tb-sw.on{background:var(--pink);border-color:var(--pink)}.tb-sw.on i{left:20px;background:#fff}
+.tb-swlab{font-size:12px;font-weight:900;min-width:24px;text-align:right;opacity:.8}
+.tb-help{font-size:12.5px;line-height:1.35;opacity:.8;padding:2px 14px 8px;font-weight:600}
+.tb-sect{display:flex;align-items:center;width:100%;min-height:48px;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:var(--text);font:inherit;font-size:15px;font-weight:800;text-align:left;cursor:pointer}
+.tb-sect .tb-chev{margin-left:auto;transition:transform .15s;opacity:.7}.tb-sect.open .tb-chev{transform:rotate(90deg)}
+.tb-sectbody{margin:0 0 4px 8px;padding-left:6px;border-left:2px solid var(--line)}
+.tb-seg{display:flex;gap:6px;padding:4px 6px}
+.tb-seg.grid{display:grid;grid-template-columns:1fr 1fr}
+.tb-seg button{flex:1;min-height:46px;padding:6px 8px;border-radius:10px;border:1px solid var(--btnBorder);background:var(--btnBg);color:var(--text);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.tb-seg button.on{background:var(--accentPurple);box-shadow:inset 0 0 0 2px var(--pink)}
+.tb-seg button:disabled{opacity:.4}
+.tb-zoomhead{font-size:26px;font-weight:900;text-align:center;padding:2px 0 6px}
+.tb-side{flex:none;min-height:34px;padding:4px 10px;border-radius:9px;border:1px solid var(--btnBorder);background:var(--btnBg);color:var(--text);font:inherit;font-size:13px;font-weight:800;cursor:pointer;margin-left:6px}
+.tb-item.sw{cursor:pointer}
 .tb-sep{height:1px;background:var(--line);margin:6px 4px}
 .tb-head{font-size:11.5px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;opacity:.6;padding:8px 12px 2px}
 #zoomPopover,#viewPopover,#svgPopover,#hiPopover,#expPopover{left:auto;right:12px;top:12px}
@@ -1007,6 +1027,7 @@ html.in-suite .suite-only{display:block!important}
     <section class="section" id="layersSection">
       <div class="section-title">📚 Layers</div>
       <div class="row" style="margin:4px 0 8px;"><button id="layerSelBtn" class="btn mini" style="flex:1" title="Tick several layers to group or merge them">☑ Select layers</button><button id="ownLayerBtn" class="btn mini" style="flex:1" title="Put every grouped piece (a flower with its petals, fills and paint inside) on a layer of its own">📚 Each group on its own layer</button><button id="dupFillBtn" class="btn mini" style="flex:1" title="Delete colour fills that sit exactly on top of an identical fill, and the empty layers they leave behind">🧹 Remove duplicate fills</button></div>
+      <div id="autoLayerRow" style="margin:0 0 8px;"><div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span style="font-weight:800;font-size:12px">🗂 New layer for each object</span><button id="autoLayerHelpBtn" class="btn mini" type="button" aria-label="What does this do?" style="min-width:28px">?</button></div><div id="autoLayerHelp" class="hint" hidden style="margin-bottom:6px">Like Affinity Designer: every new shape, stroke or piece of text gets a layer of its own. Add Layer still makes an empty layer by hand.</div><div style="display:flex;gap:6px"><button class="btn mini al-btn" data-al="off" style="flex:1;min-height:40px">Off</button><button class="btn mini al-btn" data-al="shapes" style="flex:1;min-height:40px">Shapes &amp; text</button><button class="btn mini al-btn" data-al="all" style="flex:1;min-height:40px">Everything</button></div></div>
       <div id="layerSelBar" style="display:none;margin:0 0 8px;"><div id="layerSelCount" class="hint" style="margin:0 0 6px"></div><div class="row" style="gap:6px;flex-wrap:wrap"><button id="layerGroupBtn" class="btn mini" style="flex:1" title="Put the ticked layers into one folder">📁 Group</button><button id="layerMergeBtn" class="btn mini" style="flex:1" title="Join the ticked layers (they must sit next to each other) into one layer">⤵ Merge</button><button id="layerUngroupBtn" class="btn mini" style="flex:1" title="Take the ticked layers out of their group">Ungroup</button><button id="layerDelSelBtn" class="btn mini" style="flex:1" title="Delete every ticked layer">🗑 Delete</button></div></div>
       <div id="layersList"></div>
       <div class="row" style="margin-top:4px;">
@@ -1526,7 +1547,7 @@ html.in-suite .suite-only{display:block!important}
         <button id="undoBtn" class="tool-btn" data-ovp="2" data-ovl="↩️ Undo">↩️ Undo</button>
         <button id="redoBtn" class="tool-btn" data-ovp="3" data-ovl="↪️ Redo">↪️ Redo</button>
         <button id="exportMenuBtn" class="tool-btn primary tb-fix" aria-haspopup="menu" aria-expanded="false" title="Export as image or SVG">📸 Export ▾</button>
-        <button id="tbMoreMain" class="tool-btn tb-more" aria-haspopup="menu" aria-expanded="false" style="display:none">⋯ More</button>
+        <button id="tbMoreMain" class="tool-btn tb-more" aria-haspopup="menu" aria-expanded="false" style="display:none">⚙️ Settings</button>
       </div>
       <div class="tb-row tb-canvas" id="tbCanvas">
         <button id="selMenuBtn" class="tool-btn tb-fix" aria-haspopup="menu" aria-expanded="false" title="Select Area, Select All, Select same…">▭ Select ▾</button>
@@ -1557,7 +1578,7 @@ html.in-suite .suite-only{display:block!important}
         <button id="tbRepeatPill" class="tool-btn" data-ovp="4" data-ovl="🔁 Repeat layout" title="Repeat layout: tap to change how the tile repeats">🔁 Grid · Tiling On</button>
         <button id="zoomPill" class="tool-btn" data-ovp="3" data-ovl="🔍 Zoom" title="Zoom, Fit to canvas, 100%, reset">100% ▾</button>
         <button id="viewToggleBtn" class="tool-btn" data-ovp="1" data-ovl="👁️ View" aria-haspopup="menu" title="Rotation, guides, symmetry, tiling, theme">👁️ View ▾</button>
-        <button id="tbMoreCanvas" class="tool-btn tb-more" aria-haspopup="menu" aria-expanded="false" style="display:none">⋯ More</button>
+        <button id="tbMoreCanvas" class="tool-btn tb-more" aria-haspopup="menu" aria-expanded="false" style="display:none">🧭 Canvas</button>
       </div>
       <div id="tbLegacy" style="display:none" aria-hidden="true">
         <button id="newProjectBtn" type="button">New Project</button>
@@ -1652,9 +1673,7 @@ html.in-suite .suite-only{display:block!important}
 </div>
     <div id="backupsPanel" style="display:none;position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:90;background:var(--sideBg);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 18px 50px rgba(0,0,0,.35);font-size:13.5px;max-width:min(560px,calc(100vw - 24px));max-height:70vh;overflow:auto;"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:800;margin-bottom:6px;">🕘 Earlier saves<button id="backupsClose" class="btn mini">Close</button></div><div id="backupsList"></div><div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line);"><button id="newBlankBtn" class="btn mini" style="width:100%;">➕ New Project</button><div class="hint">Your current project is saved first, then a fresh one opens. Find every project under 📁 Projects.</div></div></div>
     <div id="restoreBanner" style="display:none;"><span id="restoreBannerText">📂 Autosaved session found from </span><span id="restoreBannerTime"></span> <button id="restoreAcceptBtn" class="btn mini primary">Restore</button><button id="restoreDeclineBtn" class="btn mini">Start Fresh</button><button id="restoreOkBtn" class="btn mini primary" style="display:none;">OK</button></div>
-    <div id="canvasViewportOuter" class="canvas-viewport-outer"><div id="canvasWrap" class="canvas-wrap"><div id="viewPopover" class="sym-pop"><div class="section-title">🧭 Canvas / View</div><div class="vp-sec">Turn</div><div class="vp-grid"><div id="viewRotVal" class="pill" style="text-align:center;">Rotation 0°</div><button id="viewRotResetBtn" class="tool-btn" title="Turn the canvas back upright">Reset to 0°</button><button id="viewRotLockBtn" class="tool-btn">🔒 Lock rotation: On</button></div><div class="vp-sec">Move and zoom</div><div class="vp-grid"><button id="viewLockBtn" class="tool-btn">&#128274; Lock view (no pan / zoom): Off</button><button id="viewResetBtn" class="tool-btn" title="0°, centred and fitted">🔍 Reset view (0°, fit)</button></div><div class="vp-sec">Helpers</div><div class="vp-grid"><button id="viewSmartBtn" class="tool-btn" title="Lines up what you drag with the other elements and the canvas, and shows guide lines">🧲 Smart guides: On</button><button id="viewGuidesBtn" class="tool-btn">📐 Guides: Off</button><button id="viewCursorBtn" class="tool-btn">⭕ Brush cursor: On</button><button id="viewSharpBtn" class="tool-btn" title="How crisp the picture on screen is. Sharper uses more of the iPad memory.">🔍 Sharpness: Normal</button></div><div class="vp-sec">Pattern</div><div class="vp-grid"><button id="symToggle" class="tool-btn">🦋 Symmetry Off</button><button id="tilingBtn" class="tool-btn active">Tiling On</button><div id="layoutPill" class="pill" style="grid-column:1/-1;text-align:center">📍 Grid Mode</div></div><div id="lookBox" style="margin-bottom:10px"><div class="vp-sec">Look</div>
-<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><span style="flex:0 0 74px;font-weight:800;font-size:12px">Signature</span><button class="tool-btn look-btn" data-look="light" style="flex:1">☀️ Light</button><button class="tool-btn look-btn" data-look="dark" style="flex:1">🌙 Dark</button></div>
-<div style="display:flex;gap:6px;align-items:center"><span style="flex:0 0 74px;font-weight:800;font-size:12px">Studio</span><button class="tool-btn look-btn" data-look="studiolight" style="flex:1">☀️ Light</button><button class="tool-btn look-btn" data-look="studio" style="flex:1">🌙 Dark</button></div></div><button id="clearDrawing" class="btn mini danger" style="width:100%;margin-bottom:10px;">Clear Drawing &amp; Motifs</button><button id="clearAllDrawing" class="btn mini danger" style="width:100%;margin-bottom:10px;">Clear All Layers &amp; Motifs</button><label class="row" style="gap:8px;align-items:center;margin:6px 0;font-size:13px;"><input type="checkbox" id="dblDupChk" checked> Double-tap the selected item with the Pencil, or hold the Pencil on it with two fingers resting on the canvas, to duplicate it (a motif opens for editing on double-tap instead)</label><button id="viewCloseBtn" class="btn mini" style="width:100%;">✕ Close</button></div><div id="zoomPopover" class="sym-pop"><div class="section-title">🔍 Zoom <span id="zoomPopPct" class="small"></span></div><div class="zoom-row"><button id="zoomOutBtn" class="tool-btn" aria-label="Zoom out">−</button><button id="zoomInBtn" class="tool-btn" aria-label="Zoom in">+</button></div><div class="vp-grid" style="margin-bottom:8px"><button id="zoom100Btn" class="tool-btn">100%</button><button id="zoomFitBtn" class="tool-btn">Fit</button></div><button id="zoomResetBtn" class="tool-btn primary" style="width:100%;margin-bottom:8px;">Reset view (0°, centre, fit)</button><div class="vp-sec" style="margin-top:12px">App</div><button id="updateAppBtn" class="tool-btn" style="width:100%;margin-bottom:8px;" title="Fetch the newest version of the app">⟳ Get latest version  <span id="appVerTxt" style="opacity:.6;font-weight:600"></span></button><button id="zoomRotResetBtn" style="display:none"></button><button id="zoomCloseBtn" class="btn mini" style="width:100%;">✕ Close</button></div><div id="expPopover" class="sym-pop"><div class="section-title">📸 Export image (PNG)</div><div class="hint" style="margin-bottom:8px;">Saves the open pattern's seamless repeat tile at the size you choose. The edges stay seamless at any size.</div><div class="slider-row" style="grid-template-columns:78px 1fr 30px;"><label>Width</label><input id="expW" type="number" inputmode="numeric" min="100" step="1" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--btnBorder);background:var(--btnBg);color:var(--text);font-size:16px;"><span>px</span></div><div class="slider-row" style="grid-template-columns:78px 1fr 30px;"><label>Height</label><input id="expH" type="number" inputmode="numeric" min="100" step="1" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--btnBorder);background:var(--btnBg);color:var(--text);font-size:16px;"><span>px</span></div><div class="slider-row" style="grid-template-columns:78px 1fr 30px;"><label>Quality</label><select id="expDpi" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--btnBorder);background:var(--btnBg);color:var(--text);font-size:16px;"><option value="150">150 dpi</option><option value="200">200 dpi</option><option value="300">300 dpi (print)</option><option value="600">600 dpi</option></select><span></span></div><label class="hint" style="display:flex;gap:8px;align-items:center;margin:6px 0;"><input type="checkbox" id="expTransp"> Transparent background</label><div id="expInfo" class="hint" style="margin:6px 0;"></div><div id="expNote" class="hint" style="margin:6px 0;"></div><div class="row"><button id="expSaveBtn" class="tool-btn primary">⬇️ Export PNG</button><button id="expResetBtn" class="tool-btn">Default size</button><button id="expCloseBtn" class="tool-btn">Close</button></div></div><div id="hiPopover" class="sym-pop"><div class="section-title">🖼️ High-resolution card (PNG)</div><div class="hint" style="margin-bottom:8px;">Redraws your whole card sharply at the size you pick, with brushes, pictures and the background. Just the card, no repeat edges. </div><div class="hint" style="margin-bottom:4px;">A normal greeting card is <b>5 × 7 in</b> (a smaller one is 4.25 × 5.5 in). Pick the long side of your card in inches:</div><div class="row" style="margin-bottom:8px;"><button class="tool-btn hi-preset" data-in="5.5">5.5 in</button><button class="tool-btn hi-preset" data-in="7">7 in</button><button class="tool-btn hi-preset" data-in="10">10 in</button></div><div class="slider-row" style="grid-template-columns:78px 1fr 30px;"><label>Long side</label><input id="hiInInput" type="number" min="1" max="30" step="0.1" value="10" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--btnBorder);background:var(--btnBg);color:var(--text);font-size:16px;"><span>in</span></div><div class="slider-row" style="grid-template-columns:78px 1fr 30px;"><label>Quality</label><select id="hiDpi" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--btnBorder);background:var(--btnBg);color:var(--text);font-size:16px;"><option value="300">300 dpi (print)</option><option value="600">600 dpi (extra sharp)</option><option value="200">200 dpi (smaller file)</option><option value="150">150 dpi (screen / email)</option></select><span></span></div><div class="slider-row" style="grid-template-columns:78px 1fr 30px;"><label>or pixels</label><input id="hiLongInput" type="number" min="200" max="8000" step="1" value="3000" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--btnBorder);background:var(--btnBg);color:var(--text);font-size:16px;"><span>px</span></div><div id="hiInfo" class="hint" style="margin-bottom:8px;"></div><label class="hint" style="display:flex;gap:8px;align-items:center;margin-bottom:8px;"><input id="hiTransparent" type="checkbox"> Transparent background (instead of white)</label><button id="hiSaveBtn" class="tool-btn primary" style="width:100%;margin-bottom:8px;min-height:44px;">⬇️ Save PNG</button><button id="hiCloseBtn" class="btn mini" style="width:100%;">✕ Close</button></div><div id="svgPopover" class="sym-pop"><div class="section-title">🖋️ Export SVG</div><div class="hint" style="margin-bottom:8px;">Vector strokes and fills only. Pictures (placed motifs, background image) are not vector, so they are left out.</div><div class="row" style="margin-bottom:8px;"><button class="tool-btn svg-preset" data-size="780">780</button><button class="tool-btn svg-preset" data-size="1800">1800</button><button class="tool-btn svg-preset" data-size="3600">3600</button></div><div class="slider-row" style="grid-template-columns:64px 1fr 30px;"><label>Size</label><input id="svgSizeInput" type="number" min="64" max="20000" step="1" value="3600" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--btnBorder);background:var(--btnBg);color:var(--text);font-size:16px;"><span>px</span></div><div class="hint" style="margin-bottom:8px;">Width and height of the square file. 3600 × 3600 is the usual pattern size. The artwork scales exactly.</div><button id="svgSaveBtn" class="tool-btn primary" style="width:100%;margin-bottom:8px;min-height:44px;">⬇️ Save SVG</button><button id="svgCloseBtn" class="btn mini" style="width:100%;">✕ Close</button></div><div id="recolourPopover" class="sym-pop"><div class="section-title">🎨 Recolour Parts</div><div class="hint" style="margin-bottom:8px;">Motif: <b id="recolourName"></b>. Each row is one colour used in the motif. Pick a new colour for any of them.</div><div id="recolourRows"></div><button id="recolourApplyBtn" class="tool-btn primary" style="width:100%;margin:8px 0;min-height:44px;">Apply to this motif</button><button id="recolourNewBtn" class="tool-btn" style="width:100%;margin-bottom:8px;min-height:44px;">Save as new colourway</button><div class="row"><button id="recolourResetBtn" class="btn mini" style="flex:1">Reset</button><button id="recolourCloseBtn" class="btn mini" style="flex:1">✕ Close</button></div></div><div id="symPopover" class="sym-pop"><div class="section-title">🦋 Symmetry</div><div class="grid"><button class="sym-btn btn active" data-sym="off">Off</button><button class="sym-btn btn" data-sym="vertical">Vertical</button><button class="sym-btn btn" data-sym="horizontal">Horizontal</button><button class="sym-btn btn" data-sym="quad">Quad</button><button class="sym-btn btn" data-sym="diamond">Diamond</button></div><div class="slider-row"><label>Axis X</label><input id="symX" type="range" min="0" max="1800" value="900"><span id="symXVal">50%</span></div><div class="slider-row"><label>Axis Y</label><input id="symY" type="range" min="0" max="1800" value="900"><span id="symYVal">50%</span></div><div class="slider-row"><label>Angle</label><input id="symAng" type="range" min="-90" max="90" step="1" value="0"><span id="symAngVal">0°</span></div><div class="row"><button id="symAngReset" class="btn mini">0° Straight</button><button id="symAng45" class="btn mini">45°</button></div><div class="row" style="margin-top:6px;"><button id="symLenWhole" class="btn mini active" style="flex:1">Line: whole canvas</button><button id="symLenShort" class="btn mini" style="flex:1">Line: short</button></div><div class="slider-row" id="symLenRow" style="display:none"><label>Length</label><input id="symLen" type="range" min="100" max="1800" step="10" value="500"><span id="symLenVal">500</span></div><div class="row" style="margin-top:6px;"><button id="symCentre" class="btn mini">Centre Axis</button><button id="symClose" class="btn mini">Done</button></div><div class="hint">Move the mirror point to make flowers, leaves and playful asymmetric symmetry.</div></div><canvas id="fabricCanvas" aria-hidden="true"></canvas><canvas id="canvas" width="1800" height="1800"></canvas><div id="tileOutline" aria-hidden="true"><svg id="tileDiamond" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;left:0;top:0;width:100%;height:100%;display:none;overflow:visible"><polygon points="50,0 100,50 50,100 0,50" fill="none" stroke="rgba(214,70,150,.9)" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg></div><div id="traceBox" aria-hidden="true"></div><div id="replayGuide" aria-hidden="true"><div class="rgBox"><span></span></div></div><div id="selectionBox" class="selection-box"><button id="motifEditChip" class="btn mini primary" style="display:none">✏️ Edit Motif</button><div id="resizeHandle" class="handle"></div><div id="rotateHandle" class="rotHandle"></div></div><div id="pivotMarker" title="Drag to move the centre the copies turn around" style="display:none;position:absolute;width:40px;height:40px;margin:-20px 0 0 -20px;border:3px solid var(--pink);border-radius:50%;background:radial-gradient(circle,var(--pink) 0 5px,rgba(255,255,255,.55) 6px);box-shadow:0 0 0 2px rgba(255,255,255,.9);pointer-events:auto;touch-action:none;cursor:grab;z-index:5;"><div style="position:absolute;left:50%;top:-6px;bottom:-6px;width:2px;margin-left:-1px;background:var(--pink)"></div><div style="position:absolute;top:50%;left:-6px;right:-6px;height:2px;margin-top:-1px;background:var(--pink)"></div></div><div id="paintBBoxOverlay" class="selection-box" style="display:none;"><div id="paintResizeHandle" class="handle" title="Drag to resize. Tap to make 25% bigger."></div><div id="paintRotateHandle" class="rotHandle" title="Drag to rotate. Tap to turn 45 degrees."></div><input id="strokeColourHandle" class="sel-colour strokeColourHandle" type="color" value="#000000" title="Tap to change colour"></div><div id="groupBox" class="selection-box" style="display:none;"><div class="gh" data-h="nw" style="left:0%;top:0%;cursor:nwse-resize"></div><div class="gh" data-h="n" style="left:50%;top:0%;cursor:ns-resize"></div><div class="gh" data-h="ne" style="left:100%;top:0%;cursor:nesw-resize"></div><div class="gh" data-h="e" style="left:100%;top:50%;cursor:ew-resize"></div><div class="gh" data-h="se" style="left:100%;top:100%;cursor:nwse-resize"></div><div class="gh" data-h="s" style="left:50%;top:100%;cursor:ns-resize"></div><div class="gh" data-h="sw" style="left:0%;top:100%;cursor:nesw-resize"></div><div class="gh" data-h="w" style="left:0%;top:50%;cursor:ew-resize"></div><div id="grpRotHandle" class="rotHandle" title="Drag to turn. Tap to turn 45 degrees."></div></div><div id="symAxis" class="sym-axis locked"></div><div id="rotateChip" class="rotate-chip">Canvas 0°</div><div id="pathNodeOverlay"></div><div id="widthOverlay"></div></div></div>
+    <div id="canvasViewportOuter" class="canvas-viewport-outer"><div id="canvasWrap" class="canvas-wrap"><div id="viewPopover" class="sym-pop"><div class="section-title">🧭 Canvas / View</div><div class="vp-sec">Turn</div><div class="vp-grid"><div id="viewRotVal" class="pill" style="text-align:center;">Rotation 0°</div><button id="viewRotResetBtn" class="tool-btn" title="Turn the canvas back upright">Reset to 0°</button><button id="viewRotLockBtn" class="tool-btn">🔒 Lock rotation: On</button></div><div class="vp-sec">Move and zoom</div><div class="vp-grid"><button id="viewLockBtn" class="tool-btn">&#128274; Lock view (no pan / zoom): Off</button><button id="viewResetBtn" class="tool-btn" title="0°, centred and fitted">🔍 Reset view (0°, fit)</button></div><div class="vp-sec">Helpers</div><div class="vp-grid"><button id="viewSmartBtn" class="tool-btn" title="Lines up what you drag with the other elements and the canvas, and shows guide lines">🧲 Smart guides: On</button><button id="viewGuidesBtn" class="tool-btn">📐 Guides: Off</button><button id="viewCursorBtn" class="tool-btn">⭕ Brush cursor: On</button><button id="viewSharpBtn" class="tool-btn" title="How crisp the picture on screen is. Sharper uses more of the iPad memory.">🔍 Sharpness: Normal</button></div><div class="vp-sec">Pattern</div><div class="vp-grid"><button id="symToggle" class="tool-btn">🦋 Symmetry Off</button><button id="tilingBtn" class="tool-btn active">Tiling On</button><div id="layoutPill" class="pill" style="grid-column:1/-1;text-align:center">📍 Grid Mode</div></div><button id="clearDrawing" class="btn mini danger" style="width:100%;margin-bottom:10px;">Clear Drawing &amp; Motifs</button><button id="clearAllDrawing" class="btn mini danger" style="width:100%;margin-bottom:10px;">Clear All Layers &amp; Motifs</button><label class="row" style="gap:8px;align-items:center;margin:6px 0;font-size:13px;"><input type="checkbox" id="dblDupChk" checked> Double-tap the selected item with the Pencil, or hold the Pencil on it with two fingers resting on the canvas, to duplicate it (a motif opens for editing on double-tap instead)</label><button id="viewCloseBtn" class="btn mini" style="width:100%;">✕ Close</button></div><div id="zoomPopover" class="sym-pop"><div class="section-title">🔍 Zoom <span id="zoomPopPct" class="small"></span></div><div class="zoom-row"><button id="zoomOutBtn" class="tool-btn" aria-label="Zoom out">−</button><button id="zoomInBtn" class="tool-btn" aria-label="Zoom in">+</button></div><div class="vp-grid" style="margin-bottom:8px"><button id="zoom100Btn" class="tool-btn">100%</button><button id="zoomFitBtn" class="tool-btn">Fit</button></div><button id="zoomResetBtn" class="tool-btn primary" style="width:100%;margin-bottom:8px;">Reset view (0°, centre, fit)</button><div class="vp-sec" style="margin-top:12px">App</div><button id="updateAppBtn" class="tool-btn" style="width:100%;margin-bottom:8px;" title="Fetch the newest version of the app">⟳ Get latest version  <span id="appVerTxt" style="opacity:.6;font-weight:600"></span></button><button id="zoomRotResetBtn" style="display:none"></button><button id="zoomCloseBtn" class="btn mini" style="width:100%;">✕ Close</button></div><div id="expPopover" class="sym-pop"><div class="section-title">📸 Export image (PNG)</div><div class="hint" style="margin-bottom:8px;">Saves the open pattern's seamless repeat tile at the size you choose. The edges stay seamless at any size.</div><div class="slider-row" style="grid-template-columns:78px 1fr 30px;"><label>Width</label><input id="expW" type="number" inputmode="numeric" min="100" step="1" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--btnBorder);background:var(--btnBg);color:var(--text);font-size:16px;"><span>px</span></div><div class="slider-row" style="grid-template-columns:78px 1fr 30px;"><label>Height</label><input id="expH" type="number" inputmode="numeric" min="100" step="1" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--btnBorder);background:var(--btnBg);color:var(--text);font-size:16px;"><span>px</span></div><div class="slider-row" style="grid-template-columns:78px 1fr 30px;"><label>Quality</label><select id="expDpi" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--btnBorder);background:var(--btnBg);color:var(--text);font-size:16px;"><option value="150">150 dpi</option><option value="200">200 dpi</option><option value="300">300 dpi (print)</option><option value="600">600 dpi</option></select><span></span></div><label class="hint" style="display:flex;gap:8px;align-items:center;margin:6px 0;"><input type="checkbox" id="expTransp"> Transparent background</label><div id="expInfo" class="hint" style="margin:6px 0;"></div><div id="expNote" class="hint" style="margin:6px 0;"></div><div class="row"><button id="expSaveBtn" class="tool-btn primary">⬇️ Export PNG</button><button id="expResetBtn" class="tool-btn">Default size</button><button id="expCloseBtn" class="tool-btn">Close</button></div></div><div id="hiPopover" class="sym-pop"><div class="section-title">🖼️ High-resolution card (PNG)</div><div class="hint" style="margin-bottom:8px;">Redraws your whole card sharply at the size you pick, with brushes, pictures and the background. Just the card, no repeat edges. </div><div class="hint" style="margin-bottom:4px;">A normal greeting card is <b>5 × 7 in</b> (a smaller one is 4.25 × 5.5 in). Pick the long side of your card in inches:</div><div class="row" style="margin-bottom:8px;"><button class="tool-btn hi-preset" data-in="5.5">5.5 in</button><button class="tool-btn hi-preset" data-in="7">7 in</button><button class="tool-btn hi-preset" data-in="10">10 in</button></div><div class="slider-row" style="grid-template-columns:78px 1fr 30px;"><label>Long side</label><input id="hiInInput" type="number" min="1" max="30" step="0.1" value="10" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--btnBorder);background:var(--btnBg);color:var(--text);font-size:16px;"><span>in</span></div><div class="slider-row" style="grid-template-columns:78px 1fr 30px;"><label>Quality</label><select id="hiDpi" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--btnBorder);background:var(--btnBg);color:var(--text);font-size:16px;"><option value="300">300 dpi (print)</option><option value="600">600 dpi (extra sharp)</option><option value="200">200 dpi (smaller file)</option><option value="150">150 dpi (screen / email)</option></select><span></span></div><div class="slider-row" style="grid-template-columns:78px 1fr 30px;"><label>or pixels</label><input id="hiLongInput" type="number" min="200" max="8000" step="1" value="3000" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--btnBorder);background:var(--btnBg);color:var(--text);font-size:16px;"><span>px</span></div><div id="hiInfo" class="hint" style="margin-bottom:8px;"></div><label class="hint" style="display:flex;gap:8px;align-items:center;margin-bottom:8px;"><input id="hiTransparent" type="checkbox"> Transparent background (instead of white)</label><button id="hiSaveBtn" class="tool-btn primary" style="width:100%;margin-bottom:8px;min-height:44px;">⬇️ Save PNG</button><button id="hiCloseBtn" class="btn mini" style="width:100%;">✕ Close</button></div><div id="svgPopover" class="sym-pop"><div class="section-title">🖋️ Export SVG</div><div class="hint" style="margin-bottom:8px;">Vector strokes and fills only. Pictures (placed motifs, background image) are not vector, so they are left out.</div><div class="row" style="margin-bottom:8px;"><button class="tool-btn svg-preset" data-size="780">780</button><button class="tool-btn svg-preset" data-size="1800">1800</button><button class="tool-btn svg-preset" data-size="3600">3600</button></div><div class="slider-row" style="grid-template-columns:64px 1fr 30px;"><label>Size</label><input id="svgSizeInput" type="number" min="64" max="20000" step="1" value="3600" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--btnBorder);background:var(--btnBg);color:var(--text);font-size:16px;"><span>px</span></div><div class="hint" style="margin-bottom:8px;">Width and height of the square file. 3600 × 3600 is the usual pattern size. The artwork scales exactly.</div><button id="svgSaveBtn" class="tool-btn primary" style="width:100%;margin-bottom:8px;min-height:44px;">⬇️ Save SVG</button><button id="svgCloseBtn" class="btn mini" style="width:100%;">✕ Close</button></div><div id="recolourPopover" class="sym-pop"><div class="section-title">🎨 Recolour Parts</div><div class="hint" style="margin-bottom:8px;">Motif: <b id="recolourName"></b>. Each row is one colour used in the motif. Pick a new colour for any of them.</div><div id="recolourRows"></div><button id="recolourApplyBtn" class="tool-btn primary" style="width:100%;margin:8px 0;min-height:44px;">Apply to this motif</button><button id="recolourNewBtn" class="tool-btn" style="width:100%;margin-bottom:8px;min-height:44px;">Save as new colourway</button><div class="row"><button id="recolourResetBtn" class="btn mini" style="flex:1">Reset</button><button id="recolourCloseBtn" class="btn mini" style="flex:1">✕ Close</button></div></div><div id="symPopover" class="sym-pop"><div class="section-title">🦋 Symmetry</div><div class="grid"><button class="sym-btn btn active" data-sym="off">Off</button><button class="sym-btn btn" data-sym="vertical">Vertical</button><button class="sym-btn btn" data-sym="horizontal">Horizontal</button><button class="sym-btn btn" data-sym="quad">Quad</button><button class="sym-btn btn" data-sym="diamond">Diamond</button></div><div class="slider-row"><label>Axis X</label><input id="symX" type="range" min="0" max="1800" value="900"><span id="symXVal">50%</span></div><div class="slider-row"><label>Axis Y</label><input id="symY" type="range" min="0" max="1800" value="900"><span id="symYVal">50%</span></div><div class="slider-row"><label>Angle</label><input id="symAng" type="range" min="-90" max="90" step="1" value="0"><span id="symAngVal">0°</span></div><div class="row"><button id="symAngReset" class="btn mini">0° Straight</button><button id="symAng45" class="btn mini">45°</button></div><div class="row" style="margin-top:6px;"><button id="symLenWhole" class="btn mini active" style="flex:1">Line: whole canvas</button><button id="symLenShort" class="btn mini" style="flex:1">Line: short</button></div><div class="slider-row" id="symLenRow" style="display:none"><label>Length</label><input id="symLen" type="range" min="100" max="1800" step="10" value="500"><span id="symLenVal">500</span></div><div class="row" style="margin-top:6px;"><button id="symCentre" class="btn mini">Centre Axis</button><button id="symClose" class="btn mini">Done</button></div><div class="hint">Move the mirror point to make flowers, leaves and playful asymmetric symmetry.</div></div><canvas id="fabricCanvas" aria-hidden="true"></canvas><canvas id="canvas" width="1800" height="1800"></canvas><div id="tileOutline" aria-hidden="true"><svg id="tileDiamond" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;left:0;top:0;width:100%;height:100%;display:none;overflow:visible"><polygon points="50,0 100,50 50,100 0,50" fill="none" stroke="rgba(214,70,150,.9)" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg></div><div id="traceBox" aria-hidden="true"></div><div id="replayGuide" aria-hidden="true"><div class="rgBox"><span></span></div></div><div id="selectionBox" class="selection-box"><button id="motifEditChip" class="btn mini primary" style="display:none">✏️ Edit Motif</button><div id="resizeHandle" class="handle"></div><div id="rotateHandle" class="rotHandle"></div></div><div id="pivotMarker" title="Drag to move the centre the copies turn around" style="display:none;position:absolute;width:40px;height:40px;margin:-20px 0 0 -20px;border:3px solid var(--pink);border-radius:50%;background:radial-gradient(circle,var(--pink) 0 5px,rgba(255,255,255,.55) 6px);box-shadow:0 0 0 2px rgba(255,255,255,.9);pointer-events:auto;touch-action:none;cursor:grab;z-index:5;"><div style="position:absolute;left:50%;top:-6px;bottom:-6px;width:2px;margin-left:-1px;background:var(--pink)"></div><div style="position:absolute;top:50%;left:-6px;right:-6px;height:2px;margin-top:-1px;background:var(--pink)"></div></div><div id="paintBBoxOverlay" class="selection-box" style="display:none;"><div id="paintResizeHandle" class="handle" title="Drag to resize. Tap to make 25% bigger."></div><div id="paintRotateHandle" class="rotHandle" title="Drag to rotate. Tap to turn 45 degrees."></div><input id="strokeColourHandle" class="sel-colour strokeColourHandle" type="color" value="#000000" title="Tap to change colour"></div><div id="groupBox" class="selection-box" style="display:none;"><div class="gh" data-h="nw" style="left:0%;top:0%;cursor:nwse-resize"></div><div class="gh" data-h="n" style="left:50%;top:0%;cursor:ns-resize"></div><div class="gh" data-h="ne" style="left:100%;top:0%;cursor:nesw-resize"></div><div class="gh" data-h="e" style="left:100%;top:50%;cursor:ew-resize"></div><div class="gh" data-h="se" style="left:100%;top:100%;cursor:nwse-resize"></div><div class="gh" data-h="s" style="left:50%;top:100%;cursor:ns-resize"></div><div class="gh" data-h="sw" style="left:0%;top:100%;cursor:nesw-resize"></div><div class="gh" data-h="w" style="left:0%;top:50%;cursor:ew-resize"></div><div id="grpRotHandle" class="rotHandle" title="Drag to turn. Tap to turn 45 degrees."></div></div><div id="symAxis" class="sym-axis locked"></div><div id="rotateChip" class="rotate-chip">Canvas 0°</div><div id="pathNodeOverlay"></div><div id="widthOverlay"></div></div></div>
     <div id="status" class="status">✨ Apple Pencil draws | one finger protected | two fingers pan/pinch/rotate | two-finger tap Undo | three-finger tap Redo | Capture Motif saves drawing ✨</div>
   </main>
   <div id="dockR" class="dock"></div>
@@ -1676,7 +1695,7 @@ const canvas=document.getElementById('canvas'),mainCtx=canvas.getContext('2d'),w
 try{if(/[?&]suite\b/.test(location.search)||window.self!==window.top)document.documentElement.classList.add('in-suite');}catch(e){}
 if(window.navigator.standalone)document.documentElement.classList.add('is-standalone');
 const W=1800,H=1800,TILE=780,C=(W-TILE)/2;let TW=TILE,TH=TILE,CX=C,CY=C; // TILE = the tile's LONG side (always 780); TW x TH is the real repeat tile (rectangular cards), centred on the canvas
-const APP_V='v564'; // keep in step with CACHE in sw.js
+const APP_V='v565-dev'; // keep in step with CACHE in sw.js
 let viewLocked=(function(){try{return localStorage.getItem('sp-viewLock')==='1';}catch(e){return false;}})(); // Lock view: finger pan / pinch no longer move the canvas
 let rotLocked=(function(){try{return localStorage.getItem('sp-rotLock')!=='0';}catch(e){return true;}})();
 let zoom=1,panX=0,panY=0,rot=0,showTiling=true,showGuides=sessionStorage.getItem('sp-showGuides')==='1',layout='grid',mode='draw';
@@ -6865,12 +6884,12 @@ function copySelectionToClipboard(){
   try{
     const json=JSON.stringify({v:1,from:(activeProject&&activeProject.name)||'',strokes:list},_rnd);
     localStorage.setItem('sp-clip',json);
-    setStatus('📋 Copied '+list.length+' stroke'+(list.length===1?'':'s')+' ('+Math.round(json.length/1024)+' KB). Open another project and choose More › Paste copied artwork.');
+    setStatus('📋 Copied '+list.length+' stroke'+(list.length===1?'':'s')+' ('+Math.round(json.length/1024)+' KB). Open another project and choose Select › Paste artwork.');
   }catch(e){setStatus('⚠️ Could not copy: too much to keep in storage. Try copying one layer at a time.');}
 }
 function pasteFromClipboard(){
   let data=null;try{data=JSON.parse(localStorage.getItem('sp-clip')||'null');}catch(e){}
-  if(!data||!data.strokes||!data.strokes.length){setStatus('📥 Nothing copied yet. Select artwork and choose More › Copy selection first.');return;}
+  if(!data||!data.strokes||!data.strokes.length){setStatus('📥 Nothing copied yet. Select artwork and choose Select › Copy selection first.');return;}
   const layer=getActiveLayer();if(!layer){return;}
   if(layer.locked){setStatus('🔒 The active layer is locked.');return;}
   const idMap=new Map();data.strokes.forEach(st=>idMap.set(st.id,crypto.randomUUID()));
@@ -13270,7 +13289,7 @@ function autoStraightenLong(){
     const profile=buildPressureProfile(pts);
     currentPoints=applyPressureProfile(shapeToPoints(shape),profile);
     holdCorrectedShape=shape;holdPressureProfile=profile;holdTriggered=true;
-    setStatus('📏 Straightened — a long, nearly straight line snapped to a clean '+(vertical?'vertical':'horizontal')+' line. Undo to remove it; turn this off in ⋯ More.');
+    setStatus('📏 Straightened — a long, nearly straight line snapped to a clean '+(vertical?'vertical':'horizontal')+' line. Undo to remove it; turn this off in Settings › Drawing.');
   }catch(e){console.warn('[sketchpad] auto-straighten failed',e);}
 }
 function resetHoldState(){
@@ -17745,22 +17764,61 @@ function tbPlace(el,anchor){
   let x=r.left;if(x+w>vw-m)x=r.right-w;x=Math.max(m,Math.min(x,vw-w-m));
   let y=r.bottom+6;
   if(y+h>vh-m){const above=r.top-6-m;if(above>vh-y-m&&above>=h){y=r.top-6-h;}else{el.style.maxHeight=Math.max(120,vh-y-m)+'px';}}
+  if(y>vh-m-120){y=Math.max(m,vh-m-120);el.style.maxHeight=Math.max(120,vh-y-m)+'px';}
   el.style.left=x+'px';el.style.top=y+'px';
 }
+const tbSectOpen={};
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.al-btn');if(b){setAutoLayerMode(b.dataset.al);}const h=e.target.closest&&e.target.closest('#autoLayerHelpBtn');if(h){const x=$('autoLayerHelp');x.hidden=!x.hidden;}});
 function tbMenu(anchor,items){
   const same=tbOpen&&tbOpen.anchor===anchor;tbClose();if(same)return;
   tbClosePopovers();
+  const build=typeof items==='function'?items:()=>items;
   const el=document.createElement('div');el.className='tb-menu';el.setAttribute('role','menu');
-  items.forEach(it=>{
-    if(it.sep){const d=document.createElement('div');d.className='tb-sep';el.appendChild(d);return;}
-    if(it.head){const d=document.createElement('div');d.className='tb-head';d.textContent=it.head;el.appendChild(d);return;}
-    const b=document.createElement('button');b.type='button';b.className='tb-item'+(it.on?' on':'');b.setAttribute('role','menuitem');
-    const l=document.createElement('span');l.textContent=it.label;b.appendChild(l);
-    if(it.sub){const sp=document.createElement('span');sp.className='tb-sub';sp.textContent=it.sub;b.appendChild(sp);}
-    if(it.disabled)b.disabled=true;
-    b.onclick=()=>{tbClose();try{it.run&&it.run();}catch(e){console.warn('[sketchpad] menu action failed',e);}};
-    el.appendChild(b);
-  });
+  const render=()=>{
+    const st=el.scrollTop;el.textContent='';
+    const add=(list,host)=>list.forEach(it=>{
+      if(!it)return;
+      if(it.sep){const d=document.createElement('div');d.className='tb-sep';host.appendChild(d);return;}
+      if(it.head){const d=document.createElement('div');d.className='tb-head';d.textContent=it.head;host.appendChild(d);return;}
+      if(it.big){const d=document.createElement('div');d.className='tb-zoomhead';d.textContent=it.big;host.appendChild(d);return;}
+      if(it.sect){
+        const k=it.sect,open=!!tbSectOpen[k];
+        const sb=document.createElement('button');sb.type='button';sb.className='tb-sect'+(open?' open':'');sb.setAttribute('aria-expanded',open?'true':'false');
+        const l=document.createElement('span');l.textContent=it.sect;sb.appendChild(l);
+        const c=document.createElement('span');c.className='tb-chev';c.textContent='›';sb.appendChild(c);
+        sb.onclick=()=>{tbSectOpen[k]=!open;render();tbPlace2();};
+        host.appendChild(sb);
+        if(open){const body=document.createElement('div');body.className='tb-sectbody';add(it.items,body);host.appendChild(body);}
+        return;
+      }
+      if(it.seg){
+        const d=document.createElement('div');d.className='tb-seg'+(it.grid?' grid':'');
+        it.seg.forEach(g=>{const b=document.createElement('button');b.type='button';b.textContent=g.label;if(g.on)b.classList.add('on');if(g.aria)b.setAttribute('aria-label',g.aria);b.setAttribute('aria-pressed',g.on?'true':'false');if(g.disabled)b.disabled=true;
+          b.onclick=()=>{try{g.run&&g.run();}catch(e){console.warn('[sketchpad] menu action failed',e);}if(g.keep){render();tbPlace2();}else tbClose();};d.appendChild(b);});
+        host.appendChild(d);return;
+      }
+      const b=document.createElement('button');b.type='button';b.className='tb-item'+(it.on?' on':'')+(it.sw!==undefined?' sw':'');b.setAttribute('role',it.sw!==undefined?'menuitemcheckbox':'menuitem');
+      if(it.sw!==undefined)b.setAttribute('aria-checked',it.sw?'true':'false');
+      const l=document.createElement('span');l.textContent=it.label;b.appendChild(l);
+      let helpEl=null;
+      if(it.help){const q=document.createElement('span');q.className='tb-q';q.textContent='?';q.setAttribute('role','button');q.setAttribute('aria-label','What does this do?');
+        q.onclick=ev=>{ev.stopPropagation();ev.preventDefault();if(helpEl){helpEl.hidden=!helpEl.hidden;tbPlace2();}};b.appendChild(q);}
+      const r=document.createElement('span');r.className='tb-r';
+      if(it.sub){const sp=document.createElement('span');sp.className='tb-sub tb-val';sp.textContent=it.sub;sp.style.marginLeft='0';r.appendChild(sp);}
+      if(it.sw!==undefined){const t=document.createElement('span');t.className='tb-swlab';t.textContent=it.sw?'On':'Off';r.appendChild(t);const sw=document.createElement('span');sw.className='tb-sw'+(it.sw?' on':'');sw.appendChild(document.createElement('i'));r.appendChild(sw);}
+      if(r.childNodes.length)b.appendChild(r);
+      if(it.disabled)b.disabled=true;
+      b.onclick=()=>{try{it.run&&it.run();}catch(e){console.warn('[sketchpad] menu action failed',e);}if(it.keep){render();tbPlace2();}else tbClose();};
+      if(it.side){const row=document.createElement('div');row.style.cssText='display:flex;align-items:center';b.style.flex='1';row.appendChild(b);
+        const sd=document.createElement('button');sd.type='button';sd.className='tb-side';sd.textContent=it.side.label;sd.onclick=()=>{tbClose();try{it.side.run();}catch(e){}};row.appendChild(sd);host.appendChild(row);}
+      else host.appendChild(b);
+      if(it.help){helpEl=document.createElement('div');helpEl.className='tb-help';helpEl.hidden=true;helpEl.textContent=it.help;host.appendChild(helpEl);}
+    });
+    add(build(),el);
+    el.scrollTop=st;
+  };
+  const tbPlace2=()=>{const st=el.scrollTop;tbPlace(el,anchor);el.scrollTop=st;};
+  render();
   document.body.appendChild(el);tbPlace(el,anchor);
   tbOpen={el,anchor};try{anchor.setAttribute('aria-expanded','true');}catch(e){}
 }
@@ -17769,11 +17827,12 @@ function tbProjectMenu(){
   const nm=activeProject?activeProject.name:'No project open';
   tbMenu($('projNameChip'),[
     {head:nm},
+    {label:(()=>{const t=$('saveStatusPill').textContent;return t&&!/^Saved/.test(t)?t:(lastSavedAt?'Saved '+new Date(lastSavedAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):(t||'Saved'));})(),disabled:true},
     {label:'🗂 Pattern collection',sub:(coll&&coll.list.length>1)?coll.list.length+' patterns':'add more patterns',disabled:!activeProject,run:colOpenStrip},
     {label:'✏️ Rename project',disabled:!activeProject,run:()=>{if(activeProject)renameProject(activeProject.id);}},
     {sep:1},
     {label:'➕ New Project',run:pressLegacy('newProjectBtn')},
-    {label:'💾 Save',sub:$('saveStatusPill').textContent,disabled:!activeProject,run:pressLegacy('quickSaveBtn')},
+    {label:'💾 Save',sub:'',disabled:!activeProject,run:pressLegacy('quickSaveBtn')},
     {label:'⬇️ Download Project',sub:'.json backup',run:pressLegacy('downloadProjectBtn')},
     {label:'📥 Import Project',sub:'from a file',run:()=>$('openProjectInput').click()},
     {sep:1},
@@ -17785,6 +17844,7 @@ function tbProjectMenu(){
     {label:'🧹 Remove empty layers',sub:'left over from one-layer-per-stroke',disabled:!activeProject,run:()=>{const n=pruneEmptyLayers('named');if(n){pushHist();redraw();}setStatus(n?'🧹 Removed '+n+' empty layer'+(n===1?'':'s')+'. Undo brings them back.':'No empty Stroke or Shape layers to remove.');}},
   ]);
 }
+function hasClip(){try{const d=JSON.parse(localStorage.getItem('sp-clip')||'null');return !!(d&&d.strokes&&d.strokes.length);}catch(e){return false;}}
 function tbSelectMenu(anchor){
   const area=!!($('selectAreaBtn').classList.contains('active'));
   const hasStroke=!!selectedStrokeId;
@@ -17792,6 +17852,9 @@ function tbSelectMenu(anchor){
     {head:'Select'},
     {label:'▭ Select Area',sub:area?'ON · drag a box':'drag a box',on:area,run:pressLegacy('selectAreaBtn')},
     {label:'☑️ Select All',sub:'all artwork',run:pressLegacy('selectAllBtn')},
+    {sep:1},{head:'Copy & paste between projects'},
+    {label:'📋 Copy selection',disabled:!hasStroke&&!(multiSel&&multiSel.strokeIds&&multiSel.strokeIds.length),sub:'',run:()=>copySelectionToClipboard()},
+    {label:'📥 Paste artwork',disabled:!hasClip(),sub:hasClip()?'onto the active layer':'nothing copied yet',run:()=>pasteFromClipboard()},
     {sep:1},{head:'Select same as the selected stroke'},
     {label:'🎯 Same colour',disabled:!hasStroke,sub:hasStroke?'':'select a stroke first',run:pressLegacy('selSameColourBtn')},
     {label:'🎯 Same stroke',disabled:!hasStroke,sub:hasStroke?'brush + size':'',run:pressLegacy('selSameStrokeBtn')},
@@ -17848,7 +17911,7 @@ function tbFitRow(row,more){
   const all=[...row.querySelectorAll('[data-ovp]')];
   const always=all.filter(i=>i.dataset.more==='1');
   const items=all.filter(i=>i.dataset.more!=='1').sort((a,b)=>b.dataset.ovp-a.dataset.ovp);
-  all.forEach(i=>i.classList.remove('tb-ov'));more.style.display='none';
+  all.forEach(i=>i.classList.remove('tb-ov'));more.style.display=''; // Settings / Canvas are always reachable
   // Hysteresis: an item that already went into ⋯ More only comes back once there is clear spare room (28px),
   // so small width changes (status text, a pill appearing) can't make icons hop in and out of the bar.
   const prev=row._hadMoved?28:0;
@@ -17942,20 +18005,71 @@ function memoryReport(){
   return 'Layer canvases: '+f(lay)+' MB ('+layers.length+' layers, '+layers.filter(l=>!l.asleep).length+' awake, view sharpness '+renderScale+')\nScreen canvases: '+f(other)+' MB\nMotif pictures: '+f(mpx)+' MB ('+motifs.length+' motifs'+(mred?', '+mred+' as smaller working copies instead of about '+f(mfull)+' MB of originals; the originals come back for exports':'')+'), their drawings '+f(msrcStrokes)+' MB of data\nBackground picture: '+f(bg)+' MB\nUndo history: ~'+f(histSize()/1e6)+' M characters ('+history.length+' steps)\nStrokes: '+strokes.length+' ('+pts+' points)\n'+tlLine()+'\nEstimated total: about '+f(total)+' MB. iPad Safari usually stops around 400 MB of canvases.'+crumbsReport();
 }
 window.__sketchpadMem=()=>{const t=memoryReport();return {parts:window.__memParts,text:t,renderScale};};
-function tbMoreMenu(btn){
-  const items=[{head:'More'}];
+const AUTO_LAYER_LABEL={off:'Off',shapes:'Shapes & text',all:'Everything'};
+function autoLayerSync(){document.querySelectorAll('.al-btn').forEach(b=>{const on=b.dataset.al===autoLayerMode;b.classList.toggle('active',on);b.classList.toggle('primary',on);b.setAttribute('aria-pressed',on?'true':'false');});}
+function setAutoLayerMode(m){autoLayerMode=m;try{localStorage.setItem('sp-autoLayer',m);}catch(e){}setStatus('🗂 New layer for each object: '+({off:'Off',shapes:'Shapes & text',all:'Shapes, text & strokes'})[m]+'.');try{autoLayerSync();}catch(e){}}
+function tbMovedItems(btn){
+  const out=[];
   (btn._moved||[]).slice().reverse().forEach(it=>{
-    if(it.id==='saveStatusPill')return;
+    if(it.id==='saveStatusPill'||it.id==='zoomPill'||it.id==='viewToggleBtn')return;
     const lab=it.dataset.ovl||it.textContent.trim();
-    items.push({label:lab,disabled:it.disabled,run:()=>{if(it.id==='zoomPill'||it.id==='viewToggleBtn'){it.classList.remove('tb-ov');it.click();it.classList.add('tb-ov');}else it.click();}});
+    out.push({label:lab,disabled:it.disabled,run:()=>it.click()});
   });
-  items.push({sep:1},{head:'Clear'},
-    {label:'🧹 Clear the whole canvas…',sub:'every layer and motif · asks first · Undo brings it back',run:()=>$('clearAllDrawing').click()},
-    {label:'🧹 Clear this layer only…',sub:'the layer you are on · Undo brings it back',run:()=>askYesNo('Clear this layer?','This empties the active layer and removes the placed motifs. You can Undo straight afterwards.','Clear',()=>$('clearDrawing').click())});
-  items.push({sep:1},{label:'🗂 New layer for each object: '+({off:'Off',shapes:'Shapes & text',all:'Shapes, text & strokes'})[autoLayerMode],sub:'Like Affinity Designer: every new shape, stroke or piece of text gets a layer of its own. Tap to change. Add Layer still makes an empty layer by hand.',run:()=>{autoLayerMode=autoLayerMode==='all'?'shapes':autoLayerMode==='shapes'?'off':'all';try{localStorage.setItem('sp-autoLayer',autoLayerMode);}catch(e){}setStatus('🗂 New layer for each object: '+({off:'Off',shapes:'Shapes & text',all:'Shapes, text & strokes'})[autoLayerMode]+'.');}},{label:'✨ Hold to snap shapes: '+(holdSnap?'On':'Off'),sub:holdSnap?'pausing the pencil at the end of a drawing turns it into a clean ellipse, square or line. Tap to turn off for leaf-like freehand shapes':'a pause at the end of a drawing keeps your freehand shape. Tap to turn clean shapes back on',run:()=>{holdSnap=!holdSnap;try{localStorage.setItem('sp-holdSnap',holdSnap?'1':'0');}catch(e){}setStatus('✨ Hold to snap shapes is '+(holdSnap?'on':'off')+'.');}},{sep:1},{label:'📏 Auto-straighten long lines: '+(autoStraight?'On':'Off'),sub:'in tiled view, a long nearly straight upright or flat stroke snaps clean',run:()=>{autoStraight=!autoStraight;try{localStorage.setItem('sp-autoStraight',autoStraight?'1':'0');}catch(e){}setStatus('📏 Auto-straighten long lines is '+(autoStraight?'on':'off')+'.');}},{label:'📋 Copy selection',sub:'to paste in another project',run:()=>copySelectionToClipboard()},{label:'📥 Paste copied artwork',sub:'onto the active layer',run:()=>pasteFromClipboard()},{sep:1},{label:'⏱ Speed test',sub:'times the open project',run:()=>showBenchmark()},{label:'🧠 Memory check',sub:'what is using memory',run:()=>{try{projAsk({title:'🧠 Memory check',message:memoryReport(),ok:'OK',cancel:null});}catch(e){showErrToast('Memory check: '+(e&&e.message||e));}}});
-  items.push({label:drawLock?'🔒 Stay in Draw: ON (tap to turn off)':'🔓 Stay in Draw: off (tap to turn on)',sub:'stops accidental Edit',run:()=>{drawLock=!drawLock;try{localStorage.setItem('sp-drawLock',drawLock?'1':'0');}catch(e){}if(drawLock&&mode==='edit'){$('drawModeBtn').click();}setStatus(drawLock?'🔒 Stay in Draw is on. The app will not jump into Edit by itself, and the Edit button needs two taps.':'🔓 Stay in Draw is off.');}});
-  if(btn.id==='tbMoreMain')items.push({sep:1},{head:'Autosave'},{label:$('saveStatusPill').textContent,disabled:true});
-  tbMenu(btn,items);
+  return out;
+}
+function tbSettingsItems(btn){
+  const items=[{head:'Settings'},{head:'Drawing'},
+    {label:'Hold to snap shapes',sw:!!holdSnap,keep:true,help:'Pause the pencil at the end of a drawing and it turns into a clean ellipse, square or line. Turn off to keep leaf-like freehand shapes.',run:()=>{holdSnap=!holdSnap;try{localStorage.setItem('sp-holdSnap',holdSnap?'1':'0');}catch(e){}setStatus(holdSnap?'✨ Hold to snap shapes is on: pausing the pencil at the end of a drawing makes a clean shape.':'✨ Hold to snap shapes is off: your freehand shapes stay as you drew them.');}},
+    {label:'Auto-straighten long lines',sw:!!autoStraight,keep:true,help:'A long, nearly straight line snaps to a clean horizontal or vertical line. Undo removes it.',run:()=>{autoStraight=!autoStraight;try{localStorage.setItem('sp-autoStraight',autoStraight?'1':'0');}catch(e){}setStatus(autoStraight?'📏 Auto-straighten is on: long, nearly straight lines snap to horizontal or vertical.':'📏 Auto-straighten is off.');}},
+    {label:'Stay in Draw',sw:!!drawLock,keep:true,help:'Stops accidental Edit: the app will not jump into Edit by itself, and the Edit button needs two taps.',run:()=>{drawLock=!drawLock;try{localStorage.setItem('sp-drawLock',drawLock?'1':'0');}catch(e){}if(drawLock&&mode==='edit'){$('drawModeBtn').click();}setStatus(drawLock?'🔒 Stay in Draw is on. The app will not jump into Edit by itself, and the Edit button needs two taps.':'🔓 Stay in Draw is off.');}},
+    {sep:1},{head:'Appearance'},
+    {seg:[['light','☀️ Signature Light'],['dark','🌙 Signature Dark'],['studiolight','☀️ Studio Light'],['studio','🌙 Studio Dark']].map(([k,l])=>({label:(themeNow()===k?'✓ ':'')+l,on:themeNow()===k,keep:true,run:()=>themeApply(k)})),grid:true},
+    {sep:1},{head:'About'},
+    {label:'Version',sub:APP_V,disabled:true},
+    {label:'⟳ Get latest version',help:'Fetches the newest files and reloads the app. Your project is saved first.',run:()=>$('updateAppBtn').click()},
+    {sect:'Diagnostics',items:[
+      {label:'⏱ Speed test',run:()=>showBenchmark()},
+      {label:'🧠 Memory check',run:()=>{try{projAsk({title:'🧠 Memory check',message:memoryReport(),ok:'OK',cancel:null});}catch(e){showErrToast('Memory check: '+(e&&e.message||e));}}}
+    ]}];
+  const mv=tbMovedItems(btn);if(mv.length)items.push({sep:1},{head:'More tools'},...mv);
+  return items;
+}
+function tbCanvasItems(btn){
+  const pct=Math.round(zoom*100);
+  const tilingOn=/On/.test($('tilingBtn').textContent);
+  const symOn=symMode!=='off';
+  const lay=($('layoutPill').textContent||'').replace('📍','').replace(/\s*Mode\s*$/,'').trim()||'Grid';
+  const items=[{head:'Canvas'},{big:pct+'%'},
+    {seg:[
+      {label:'−',aria:'Zoom out',keep:true,run:()=>$('zoomOutBtn').click()},
+      {label:'+',aria:'Zoom in',keep:true,run:()=>$('zoomInBtn').click()},
+      {label:'100%',keep:true,run:()=>$('zoom100Btn').click()},
+      {label:'Fit',keep:true,run:()=>$('zoomFitBtn').click()},
+      {label:'Reset view',keep:true,run:()=>$('zoomResetBtn').click()}
+    ]},
+    {sep:1},
+    {label:'Tiling',sw:tilingOn,keep:true,side:tilingOn?{label:lay.charAt(0).toUpperCase()+lay.slice(1)+' ▾',run:()=>$('tbRepeatPill').click()}:null,run:()=>$('tilingBtn').click()},
+    {label:'Symmetry',sub:symOn?symMode.charAt(0).toUpperCase()+symMode.slice(1):'Off',on:symOn,run:()=>$('symToggle').click()},
+    {label:'Guides',sw:!!showGuides,keep:true,run:()=>$('viewGuidesBtn').click()},
+    {sect:'View options',items:[
+      {label:'Rotation',sub:Math.round(rot)+'°',disabled:true},
+      {label:'Reset rotation',help:'Turns the canvas back upright. Zoom and position stay as they are.',run:()=>$('viewRotResetBtn').click()},
+      {label:'Lock rotation',sw:!!rotLocked,keep:true,run:()=>$('viewRotLockBtn').click()},
+      {label:'Lock pan & zoom',sw:!!viewLocked,keep:true,help:'The canvas stays put while you draw. Use the Canvas menu to change the view.',run:()=>$('viewLockBtn').click()},
+      {label:'Smart guides',sw:!!sgOn,keep:true,help:'Lines up what you drag with the other elements and the canvas.',run:()=>$('viewSmartBtn').click()},
+      {label:'Brush cursor',sw:!!brushCursorOn,keep:true,help:'Shows a ring with your brush or eraser size.',run:()=>$('viewCursorBtn').click()},
+      {label:'Sharpness',sub:['Normal','Sharper','Sharpest'][sharpLevel],keep:true,help:'How crisp the picture is on screen. Sharper uses more iPad memory.',run:()=>$('viewSharpBtn').click()}
+    ]},
+    {sect:'Clear',items:[
+      {label:'🧹 Clear the whole canvas…',help:'Every layer and motif. Asks first. Undo brings it back.',run:()=>$('clearAllDrawing').click()},
+      {label:'🧹 Clear this layer only…',help:'Only the layer you are on. Undo brings it back.',run:()=>askYesNo('Clear this layer?','This empties the active layer and removes the placed motifs. You can Undo straight afterwards.','Clear',()=>$('clearDrawing').click())}
+    ]}];
+  const mv=tbMovedItems(btn);if(mv.length)items.push({sep:1},{head:'More tools'},...mv);
+  return items;
+}
+function tbMoreMenu(btn){
+  const main=btn.id==='tbMoreMain';
+  tbMenu(btn,()=>main?tbSettingsItems(btn):tbCanvasItems(btn));
 }
 $('projNameChip').onclick=tbProjectMenu;
 $('selMenuBtn').onclick=()=>tbSelectMenu();
@@ -20140,6 +20254,7 @@ function txTextLayer(){
 // New shapes and vector strokes each get a layer of their own (named after what they are); text already does. Turn it off, or limit it to shapes
 // and text, from the More menu. Add Layer still adds an empty layer by hand. Nothing is split when the active layer is locked, clipped, alpha-locked or a guide.
 let autoLayerMode=(function(){try{const v=localStorage.getItem('sp-autoLayer');return v==='off'||v==='shapes'||v==='all'?v:'all';}catch(e){return 'all';}})();
+try{autoLayerSync();}catch(e){}
 function autoLayerFor(kind,label){
   try{
     if(autoLayerMode==='off'||(kind==='stroke'&&autoLayerMode!=='all'))return null;
