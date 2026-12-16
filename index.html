@@ -68,6 +68,32 @@ body.theme-light{
   --accentCoral:linear-gradient(90deg,#f6c2b0,#f0917a);
   --accentTeal:linear-gradient(90deg,#a9dfc9,var(--blue));
 }
+/* ===== Studio looks: neutral greys with one calm blue accent (no pink or purple), for anyone who wants the tools to step back and the artwork to carry the colour.
+   body.theme-studio = dark grey, body.theme-studio.theme-light = light grey. They only swap the same tokens, so every panel follows. ===== */
+body.theme-studio{
+  --bg:#1b1c1f;--panel:#26282c;--panel2:#2f3237;--line:rgba(255,255,255,.13);
+  --text:#ececee;--muted:#a4a7ad;--pink:#6aa5ff;--purple:#5b8def;--blue:#6aa5ff;--green:#6fbf8f;--orange:#e0a85a;--grey:#8a8d94;
+  --btnBg:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.03));--btnBorder:var(--line);
+  --cardBg:rgba(255,255,255,.03);--cardBorder:rgba(255,255,255,.09);
+  --pageBg:#17181b;--sideBg:linear-gradient(180deg,#26282c,#222427);--toolbarBg:linear-gradient(180deg,#2a2c31,#232529);
+  --workBg:#1f2023;--workBgSize:auto;
+  --dangerBg:rgba(255,90,90,.16);--dangerBorder:rgba(255,90,90,.4);
+  --accentPurple:linear-gradient(90deg,rgba(106,165,255,.38),rgba(106,165,255,.18));
+  --accentCoral:linear-gradient(90deg,rgba(224,168,90,.32),rgba(224,168,90,.14));
+  --accentTeal:linear-gradient(90deg,rgba(111,191,143,.32),rgba(111,191,143,.14));
+}
+body.theme-studio.theme-light{
+  --bg:#ececee;--panel:#f4f4f6;--panel2:#e4e5e8;--line:rgba(30,32,36,.18);
+  --text:#26282c;--muted:#6b6e75;--pink:#2f6fe0;--purple:#5b8def;--blue:#2f6fe0;--green:#3f9f6a;--orange:#c98a2e;--grey:#6b6e75;
+  --btnBg:#ffffff;--btnBorder:rgba(30,32,36,.26);
+  --cardBg:#f4f4f6;--cardBorder:rgba(30,32,36,.12);
+  --pageBg:#e6e7ea;--sideBg:linear-gradient(180deg,#f3f3f5,#ebecef);--toolbarBg:linear-gradient(180deg,#f7f7f9,#eeeef1);
+  --workBg:none;--workBgSize:auto;
+  --dangerBg:rgba(220,70,70,.14);--dangerBorder:rgba(220,70,70,.5);
+  --accentPurple:linear-gradient(90deg,#cfe0ff,#9ebdf5);
+  --accentCoral:linear-gradient(90deg,#f1d9a8,#e0b665);
+  --accentTeal:linear-gradient(90deg,#bfe6cf,#7fc79e);
+}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:var(--pageBg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;touch-action:none;transition:background .2s ease,color .2s ease}
 button,input,select{font:inherit}
@@ -378,7 +404,7 @@ html.in-suite .suite-only{display:block!important}
 .group-row .gname{flex:1 1 120px;min-width:0;font-weight:800;font-size:15px}
 .group-row .gbtn{width:38px;height:38px;border-radius:10px;border:1px solid var(--btnBorder);background:rgba(255,255,255,.65);font-size:18px;display:flex;align-items:center;justify-content:center;padding:0}
 .group-row.lsel-on{outline:3px solid var(--pink);outline-offset:-1px}
-.layer-row.canvas-sel{border-color:var(--pink);background:linear-gradient(90deg,#cdbdf2,#b39ddb);box-shadow:0 0 0 2px rgba(255,142,214,.3)} /* same purple as the active layer */
+.layer-row.canvas-sel{border-color:var(--pink);background:var(--accentPurple);box-shadow:0 0 0 2px rgba(255,142,214,.3)} /* same colour as the active layer */
 .layer-row.active{border-color:var(--pink);box-shadow:0 0 0 2px rgba(255,142,214,.3)}
 .layer-row.locked .layer-name::after{content:' 🔒';font-size:11px}
 .layer-row.alock .layer-name::after{content:' α';font-size:12px;color:var(--pink)}
@@ -692,7 +718,7 @@ html.in-suite .suite-only{display:block!important}
 
 </head>
 <body>
-<script>(function(){try{if((localStorage.getItem('pkmTheme')||'light')==='light')document.body.classList.add('theme-light');}catch(e){document.body.classList.add('theme-light');}})();</script>
+<script>(function(){try{var t=localStorage.getItem('pkmTheme')||'light',c=document.body.classList;if(t==='light'||t==='studiolight')c.add('theme-light');if(t==='studio'||t==='studiolight')c.add('theme-studio');}catch(e){document.body.classList.add('theme-light');}})();</script>
 <div class="app">
   <nav id="toolRail" aria-label="Tools"></nav>
   <div id="dockL" class="dock"></div>
@@ -1641,7 +1667,7 @@ const canvas=document.getElementById('canvas'),mainCtx=canvas.getContext('2d'),w
 try{if(/[?&]suite\b/.test(location.search)||window.self!==window.top)document.documentElement.classList.add('in-suite');}catch(e){}
 if(window.navigator.standalone)document.documentElement.classList.add('is-standalone');
 const W=1800,H=1800,TILE=780,C=(W-TILE)/2;let TW=TILE,TH=TILE,CX=C,CY=C; // TILE = the tile's LONG side (always 780); TW x TH is the real repeat tile (rectangular cards), centred on the canvas
-const APP_V='v562'; // keep in step with CACHE in sw.js
+const APP_V='v563'; // keep in step with CACHE in sw.js
 let viewLocked=(function(){try{return localStorage.getItem('sp-viewLock')==='1';}catch(e){return false;}})(); // Lock view: finger pan / pinch no longer move the canvas
 let rotLocked=(function(){try{return localStorage.getItem('sp-rotLock')!=='0';}catch(e){return true;}})();
 let zoom=1,panX=0,panY=0,rot=0,showTiling=true,showGuides=sessionStorage.getItem('sp-showGuides')==='1',layout='grid',mode='draw';
@@ -15828,8 +15854,12 @@ $('brushSetBtn').onclick=()=>runBrushSetExport('brushset');
 $('brushFilesBtn').onclick=()=>runBrushSetExport('brushes');
 $('brushPngPackBtn').onclick=()=>runBrushSetExport('png');
 window.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='z'){e.shiftKey?redo():undo();}});
-function syncThemeToggleUI(){const light=document.body.classList.contains('theme-light');$('themeToggle').textContent=light?'🌙 Dark Mode':'☀️ Light Mode';}
-$('themeToggle').onclick=()=>{const light=document.body.classList.toggle('theme-light');try{localStorage.setItem('pkmTheme',light?'light':'dark');}catch(e){}syncThemeToggleUI();};
+// Four looks, one button: cream (light), dark, Studio dark, Studio light. Each tap goes to the next.
+const THEME_ORDER=[['light','Seamless light'],['dark','Seamless dark'],['studio','Studio dark'],['studiolight','Studio light']];
+function themeNow(){const c=document.body.classList;return c.contains('theme-studio')?(c.contains('theme-light')?'studiolight':'studio'):(c.contains('theme-light')?'light':'dark');}
+function themeApply(t){const c=document.body.classList;c.toggle('theme-light',t==='light'||t==='studiolight');c.toggle('theme-studio',t==='studio'||t==='studiolight');try{localStorage.setItem('pkmTheme',t);}catch(e){}syncThemeToggleUI();try{redraw();}catch(e){}}
+function syncThemeToggleUI(){const i=THEME_ORDER.findIndex(x=>x[0]===themeNow()),n=THEME_ORDER[(i+1)%THEME_ORDER.length];$('themeToggle').textContent='🎨 Look: '+THEME_ORDER[i][1]+' (tap for '+n[1]+')';}
+$('themeToggle').onclick=()=>{const i=THEME_ORDER.findIndex(x=>x[0]===themeNow());themeApply(THEME_ORDER[(i+1)%THEME_ORDER.length][0]);};
 syncThemeToggleUI();
 // View popover: Symmetry/Tiling/Grid readout/Theme/Clear Drawing moved out of the primary
 // toolbar (only Undo/Redo/Zoom/Rotation/Guides/Export stay always-visible there) — same
