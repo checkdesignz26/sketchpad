@@ -811,6 +811,8 @@ details.selsame{margin-top:8px}.sel-motif-only{display:contents}.selgrid .selmul
 .tbc-sw2 input{width:26px;height:26px}
 .tbc-ud{width:40px;min-height:40px;border-radius:10px;border:1px solid var(--btnBorder);background:var(--btnBg);color:var(--text);cursor:pointer;font-size:12px}
 .tbc-foot{padding:10px 14px;border-top:1px solid var(--line);display:flex;justify-content:flex-end}
+.drop-hint{position:fixed;z-index:79;display:none;align-items:center;justify-content:center;border:3px dashed var(--pink);border-radius:18px;background:rgba(160,120,220,.18);pointer-events:none;font-weight:900;color:var(--text);font-size:16px}
+.drop-hint span{background:var(--sideBg);padding:8px 14px;border-radius:12px}
 </style>
 
 </head>
@@ -1766,7 +1768,7 @@ const canvas=document.getElementById('canvas'),mainCtx=canvas.getContext('2d'),w
 try{if(/[?&]suite\b/.test(location.search)||window.self!==window.top)document.documentElement.classList.add('in-suite');}catch(e){}
 if(window.navigator.standalone)document.documentElement.classList.add('is-standalone');
 const W=1800,H=1800,TILE=780,C=(W-TILE)/2;let TW=TILE,TH=TILE,CX=C,CY=C; // TILE = the tile's LONG side (always 780); TW x TH is the real repeat tile (rectangular cards), centred on the canvas
-const APP_V='v576-dev'; // keep in step with CACHE in sw.js
+const APP_V='v577-dev'; // keep in step with CACHE in sw.js
 let viewLocked=(function(){try{return localStorage.getItem('sp-viewLock')==='1';}catch(e){return false;}})(); // Lock view: finger pan / pinch no longer move the canvas
 let rotLocked=(function(){try{return localStorage.getItem('sp-rotLock')!=='0';}catch(e){return true;}})();
 let zoom=1,panX=0,panY=0,rot=0,showTiling=true,showGuides=sessionStorage.getItem('sp-showGuides')==='1',layout='grid',mode='draw';
@@ -22160,6 +22162,27 @@ SPFonts.init().then(()=>{txRefreshMissing();});
     rz.addEventListener('pointerup',end);rz.addEventListener('pointercancel',end);rz.addEventListener('lostpointercapture',end);
   }
   // ---- dragging: only a transform changes while the finger moves, so it stays cheap ----
+  const isDockedPanel=id=>!!pref.dock[id];
+  let dropEl=null;
+  function dropHint(t){
+    if(!t){if(dropEl)dropEl.style.display='none';return;}
+    if(!dropEl){dropEl=document.createElement('div');dropEl.className='drop-hint';dropEl.innerHTML='<span>Drop to add as a tab</span>';document.body.appendChild(dropEl);}
+    const r=t.rect;dropEl.style.cssText='display:flex;left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px';
+  }
+  // where would a dragged floating panel land as a tab? over the dock, the right edge, or another panel's title bar
+  function dropTarget(p,x,y){
+    const inR=(r,pad)=>x>=r.left-pad&&x<=r.right+pad&&y>=r.top-pad&&y<=r.bottom+pad;
+    const d=$('dockR');
+    if(d&&d.classList.contains('has')){const r=d.getBoundingClientRect();if(inR(r,0))return {rect:r};}
+    for(const k of Object.keys(P)){
+      if(k===p.id)continue;const q=P[k];if(!q.open||q.el.classList.contains('docked'))continue;
+      const h=q.el.querySelector('.fp-head');if(!h)continue;const r=h.getBoundingClientRect();
+      if(inR(r,6)){const full=q.el.getBoundingClientRect();return {rect:full,other:k};}
+    }
+    const R=wsRect();
+    if((!d||!d.classList.contains('has'))&&x>R.right-90)return {rect:{left:R.right-300,top:R.top,width:300,height:R.bottom-R.top}};
+    return null;
+  }
   function dragify(p){
     const head=p.el.querySelector('.fp-head');let st=null;
     head.addEventListener('pointerdown',e=>{
@@ -22175,11 +22198,19 @@ SPFonts.init().then(()=>{txRefreshMissing();});
       let x=st.x+e.clientX-st.sx,y=st.y+e.clientY-st.sy;
       x=Math.max(R.left+m,Math.min(x,R.right-w-m));y=Math.max(R.top+m,Math.min(y,R.bottom-h-m));
       p.el.dataset.x=x;p.el.dataset.y=y;p.el.style.transform='translate3d('+x+'px,'+y+'px,0)';
+      const t=dropTarget(p,e.clientX,e.clientY);dropHint(t);st.tgt=t;
     });
     const end=e=>{
       if(!st||(e&&e.pointerId!==st.id))return;
-      st=null;p.el.classList.remove('dragging');
+      const tgt=(e&&e.type==='pointerup')?dropTarget(p,e.clientX,e.clientY):null;
+      st=null;p.el.classList.remove('dragging');dropHint(null);
       pref.pos[p.id]=[Math.round(parseFloat(p.el.dataset.x)),Math.round(parseFloat(p.el.dataset.y))];savePref();
+      if(tgt){
+        // let go over the dock, or over another floating panel's title bar: they join as tabs
+        if(tgt.other&&!isDockedPanel(tgt.other))dockPanel(tgt.other);
+        dockPanel(p.id);
+        dock.active=p.id;dock.open=true;dockSync();
+      }
     };
     head.addEventListener('pointerup',end);head.addEventListener('pointercancel',end);head.addEventListener('lostpointercapture',end);
   }
