@@ -766,14 +766,19 @@ details.selsame{margin-top:8px}.sel-motif-only{display:contents}.selgrid .selmul
 .tb-icon:disabled{opacity:.4}
 
 
-/* One docked panel beside the canvas: Tool / Layers tabs */
-#dockR{width:320px;gap:0;overflow:hidden;background:var(--sideBg);border:1px solid var(--line);border-radius:18px;margin:6px 6px 6px 0}
+/* Tabbed dock beside the canvas (below both toolbars) */
+.work-row{flex:1;display:flex;gap:6px;min-height:0;min-width:0}
+.work-main{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+#dockR{width:320px;gap:0;overflow:hidden;background:var(--sideBg);border:1px solid var(--line);border-radius:18px;margin:6px 0 0 0}
 #dockR .sd-tabs{display:flex;align-items:stretch;gap:4px;padding:6px;border-bottom:1px solid var(--line);flex:none}
-#dockR .sd-tab{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--btnBorder);background:var(--btnBg);color:var(--text);font:inherit;font-size:15px;font-weight:900;cursor:pointer}
+#dockR .sd-tablist{flex:1;min-width:0;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}
+#dockR .sd-tablist::-webkit-scrollbar{display:none}
+#dockR .sd-tab{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 6px 0 10px;border-radius:12px;border:1px solid var(--btnBorder);background:var(--btnBg);color:var(--text);font-size:13px;font-weight:900;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none;position:relative}
 #dockR .sd-tab.on{background:var(--accentPurple);box-shadow:inset 0 0 0 2px var(--pink)}
-#dockR .sd-x{font-size:24px;font-weight:900;flex:none;width:44px;min-height:44px;border-radius:12px;border:1px solid var(--btnBorder);background:var(--btnBg);color:var(--text);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
-#dockR .sd-sub{padding:6px 14px 2px;font-size:12px;font-weight:800;opacity:.7;text-transform:uppercase;letter-spacing:.04em;flex:none}
-#dockR .sd-empty{padding:18px 14px;font-size:14px;font-weight:700;opacity:.75}
+#dockR .sd-tab.drag{z-index:5;opacity:.85;box-shadow:0 8px 20px rgba(0,0,0,.3)}
+#dockR .sd-ic svg{width:18px;height:18px;display:block}
+#dockR .sd-close{width:28px;height:28px;border-radius:14px;border:0;background:transparent;color:inherit;font-size:18px;font-weight:900;cursor:pointer;opacity:.7}
+#dockR .sd-btn{flex:none;width:44px;min-height:44px;border-radius:12px;border:1px solid var(--btnBorder);background:var(--btnBg);color:var(--text);font-size:20px;font-weight:900;cursor:pointer}
 #dockR .fpanel{flex:1 1 0;min-height:0;border:0;border-radius:0;background:transparent;box-shadow:none}
 #dockR .fpanel .fp-head,#dockR .fpanel .fp-rz{display:none!important}
 #dockR .fpanel.dock-hide{display:none!important}
@@ -1716,6 +1721,7 @@ details.selsame{margin-top:8px}.sel-motif-only{display:contents}.selgrid .selmul
   </main>
   <div id="dockR" class="dock"></div>
 </div>
+<script>(function(){try{var ws=document.querySelector('.workspace'),tb=document.getElementById('toolbar'),dk=document.getElementById('dockR');if(!ws||!tb||!dk)return;var row=document.createElement('div');row.className='work-row';var main=document.createElement('div');main.className='work-main';while(tb.nextSibling){main.appendChild(tb.nextSibling);}row.appendChild(main);row.appendChild(dk);ws.appendChild(row);}catch(e){}})();</script>
 <script src="native-bridge.js"></script>
 <script src="brush-engine.js?v=555"></script>
 <script src="fonts.js"></script>
@@ -1733,7 +1739,7 @@ const canvas=document.getElementById('canvas'),mainCtx=canvas.getContext('2d'),w
 try{if(/[?&]suite\b/.test(location.search)||window.self!==window.top)document.documentElement.classList.add('in-suite');}catch(e){}
 if(window.navigator.standalone)document.documentElement.classList.add('is-standalone');
 const W=1800,H=1800,TILE=780,C=(W-TILE)/2;let TW=TILE,TH=TILE,CX=C,CY=C; // TILE = the tile's LONG side (always 780); TW x TH is the real repeat tile (rectangular cards), centred on the canvas
-const APP_V='v573-dev'; // keep in step with CACHE in sw.js
+const APP_V='v574-dev'; // keep in step with CACHE in sw.js
 let viewLocked=(function(){try{return localStorage.getItem('sp-viewLock')==='1';}catch(e){return false;}})(); // Lock view: finger pan / pinch no longer move the canvas
 let rotLocked=(function(){try{return localStorage.getItem('sp-rotLock')!=='0';}catch(e){return true;}})();
 let zoom=1,panX=0,panY=0,rot=0,showTiling=true,showGuides=sessionStorage.getItem('sp-showGuides')==='1',layout='grid',mode='draw';
@@ -21972,40 +21978,80 @@ SPFonts.init().then(()=>{txRefreshMissing();});
     const db=p.el.querySelector('.fp-dock');db.classList.toggle('on',docked);db.innerHTML=svg(docked?'undock':'dock');db.title=docked?'Float over the canvas':'Dock beside the canvas';
     syncRail();
   }
-  // ===== One docked panel beside the canvas, with tabs: Tool (options of the active tool) and Layers =====
-  const dock={open:(()=>{try{return localStorage.getItem('sp-dockOpen')!=='0';}catch(e){return true;}})(),tab:'tool',toolPanel:null,lastTool:undefined,ready:false};
-  const saveDockOpen=()=>{try{localStorage.setItem('sp-dockOpen',dock.open?'1':'0');}catch(e){}};
-  let dockBar=null,dockEmpty=null,dockSub=null,dockHandle=null;
+  // ===== Tabbed dock (like Illustrator): any panel can be docked into one shared tab group beside the canvas =====
+  const dock=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('sp-dock-v2')||'{}')||{};}catch(e){}return {open:o.open!==false,tabs:[],active:o.active||null,saved:Array.isArray(o.order)?o.order:[]};})();
+  const saveDock=()=>{try{localStorage.setItem('sp-dock-v2',JSON.stringify({open:dock.open,order:dock.tabs,active:dock.active}));}catch(e){}};
+  let dockBar=null,dockList=null,dockHandle=null;
   function dockEnsure(){
     const host=$('dockR');if(!host||dockBar)return;
-    dockBar=document.createElement('div');dockBar.className='sd-tabs';dockBar.setAttribute('role','tablist');
-    dockBar.innerHTML='<button type="button" role="tab" data-t="tool" class="sd-tab">Tool</button><button type="button" role="tab" data-t="layers" class="sd-tab">Layers</button><button type="button" class="sd-x" aria-label="Hide the panel dock" title="Hide the panel dock">›</button>';
-    dockSub=document.createElement('div');dockSub.className='sd-sub';
-    dockEmpty=document.createElement('div');dockEmpty.className='sd-empty';
-    host.prepend(dockBar,dockSub,dockEmpty);
-    dockBar.querySelectorAll('.sd-tab').forEach(b=>b.onclick=()=>{const t=b.dataset.t;if(t==='layers'){if(!(P.layers&&P.layers.open))openPanel('layers',{keepTab:true});dock.tab='layers';}else dock.tab='tool';dock.open=true;saveDockOpen();dockSync();});
-    dockBar.querySelector('.sd-x').onclick=()=>{dock.open=false;saveDockOpen();dockSync();};
+    dockBar=document.createElement('div');dockBar.className='sd-tabs';
+    dockBar.innerHTML='<div class="sd-tablist" role="tablist" aria-label="Docked panels"></div><button type="button" class="sd-btn sd-float" aria-label="Float this panel" title="Float this panel (undock)">⇱</button><button type="button" class="sd-btn sd-x" aria-label="Collapse the dock" title="Collapse the dock">›</button>';
+    dockList=dockBar.querySelector('.sd-tablist');
+    host.prepend(dockBar);
+    dockBar.querySelector('.sd-float').onclick=()=>{if(dock.active)undockPanel(dock.active);};
+    dockBar.querySelector('.sd-x').onclick=()=>{dock.open=false;saveDock();dockSync();};
     ['pointerdown','touchstart','mousedown','click'].forEach(ev=>host.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
-    dockHandle=document.createElement('button');dockHandle.type='button';dockHandle.id='dockHandle';dockHandle.setAttribute('aria-label','Show the panel dock');dockHandle.title='Show panels';dockHandle.textContent='‹';
-    dockHandle.onclick=()=>{dock.open=true;saveDockOpen();dockSync();};
+    dockHandle=document.createElement('button');dockHandle.type='button';dockHandle.id='dockHandle';dockHandle.setAttribute('aria-label','Show the dock');dockHandle.title='Show docked panels';dockHandle.textContent='‹';
+    dockHandle.onclick=()=>{dock.open=true;saveDock();dockSync();};
     document.body.appendChild(dockHandle);
   }
-  function dockVisible(id){const q=P[id];return !!(dock.open&&q&&q.open&&!q.el.classList.contains('dock-hide'));}
-  function dockSync(){
+  function renderTabs(){
+    if(!dockList)return;dockList.textContent='';
+    dock.tabs.forEach(id=>{
+      const def=PANELS[id];if(!def)return;
+      const t=document.createElement('div');t.className='sd-tab'+(dock.active===id?' on':'');t.dataset.id=id;t.setAttribute('role','tab');t.setAttribute('aria-selected',dock.active===id?'true':'false');t.tabIndex=0;
+      t.innerHTML='<span class="sd-ic">'+svg(def.icon)+'</span><span class="sd-nm"></span><button type="button" class="sd-close" aria-label="Close '+def.title+'" title="Close">×</button>';
+      t.querySelector('.sd-nm').textContent=def.title;
+      t.querySelector('.sd-close').onclick=e=>{e.stopPropagation();closePanel(id);};
+      t.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();dock.active=id;saveDock();dockSync();}};
+      tabDrag(t,id);
+      dockList.appendChild(t);
+    });
+    const on=dockList.querySelector('.sd-tab.on');if(on&&on.scrollIntoView)try{on.scrollIntoView({block:'nearest',inline:'nearest'});}catch(e){}
+  }
+  // tap = switch tab; drag sideways = rearrange; drag clear out of the dock = undock (float)
+  function tabDrag(t,id){
+    t.addEventListener('pointerdown',e=>{
+      if(e.target.closest('.sd-close'))return;
+      const x0=e.clientX,y0=e.clientY;let drag=false;const gx=e.clientX-t.getBoundingClientRect().left;
+      try{t.setPointerCapture(e.pointerId);}catch(_){}
+      const mv=ev=>{
+        const dy=ev.clientY-y0;
+        if(!drag&&Math.hypot(ev.clientX-x0,dy)>8){drag=true;t.classList.add('drag');}
+        if(!drag)return;
+        // move the tab in the strip as it passes its neighbours
+        const sibs=[...dockList.querySelectorAll('.sd-tab')].filter(x=>x!==t);
+        for(const sb of sibs){const r=sb.getBoundingClientRect();if(ev.clientX>r.left&&ev.clientX<r.right){const after=!!(sb.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_PRECEDING);dockList.insertBefore(t,after?sb.nextSibling:sb);break;}}
+        t.style.transform='';const nl=t.getBoundingClientRect().left;
+        t.style.transform='translate('+(ev.clientX-gx-nl)+'px,'+dy+'px)';
+      };
+      const up=ev=>{
+        t.removeEventListener('pointermove',mv);t.removeEventListener('pointerup',up);t.removeEventListener('pointercancel',up);
+        if(!drag){dock.active=id;dock.open=true;saveDock();dockSync();return;}
+        const host=$('dockR').getBoundingClientRect();
+        const out=ev.type==='pointerup'&&(ev.clientX<host.left-30||ev.clientY>host.bottom+30||ev.clientY<host.top-70);
+        t.classList.remove('drag');t.style.transform='';
+        dock.tabs=[...dockList.querySelectorAll('.sd-tab')].map(x=>x.dataset.id);
+        if(out){undockPanel(id,[Math.max(8,ev.clientX-150),Math.max(8,ev.clientY-20)]);}
+        else{saveDock();dockSync();}
+      };
+      t.addEventListener('pointermove',mv);t.addEventListener('pointerup',up);t.addEventListener('pointercancel',up);
+    });
+  }
+  function dockVisible(id){const q=P[id];return !!(q&&q.open&&(!pref.dock[id]||(dock.open&&dock.active===id)));}
+  function dockSync(quiet){
     dockEnsure();const host=$('dockR');if(!host)return;
-    Object.keys(P).forEach(k=>{const q=P[k];if(!q.open)return;const show=k==='layers'?dock.tab==='layers':(dock.tab==='tool'&&dock.toolPanel===k);q.el.classList.toggle('dock-hide',!show);});
-    host.classList.toggle('has',dock.open);
-    document.body.classList.toggle('dock-open',dock.open);
-    if(dockBar){dockBar.querySelectorAll('.sd-tab').forEach(b=>{const on=b.dataset.t===dock.tab;b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');});}
-    const toolTitle=dock.toolPanel&&PANELS[dock.toolPanel]?PANELS[dock.toolPanel].title:'';
-    const at=TOOLS.find(x=>x.id===dock.lastTool);
-    if(dockSub){dockSub.style.display=dock.tab==='tool'?'':'none';dockSub.textContent=toolTitle?toolTitle+' options':'';}
-    if(dockEmpty){const show=dock.tab==='tool'&&!dock.toolPanel;dockEmpty.style.display=show?'':'none';dockEmpty.textContent=at?((at.label||'').split(' (')[0]+' has no options panel — its controls are on the canvas.'):'Pick a tool to see its options here.';}
-    if(dockHandle)dockHandle.style.display=dock.open?'none':'block';
+    dock.tabs=dock.tabs.filter(id=>P[id]&&P[id].open);
+    if(!dock.tabs.includes(dock.active))dock.active=dock.tabs[dock.tabs.length-1]||null;
+    dock.tabs.forEach(id=>{P[id].el.classList.toggle('dock-hide',id!==dock.active);});
+    const show=dock.tabs.length>0&&dock.open;
+    host.classList.toggle('has',show);
+    document.body.classList.toggle('dock-open',show);
+    if(dockHandle)dockHandle.style.display=(dock.tabs.length>0&&!dock.open)?'block':'none';
+    renderTabs();saveDock();
     syncRail();
     try{tbFitSoon();}catch(e){}
-    try{updateBaseScale();}catch(e){}
-    try{redraw();}catch(e){}
+    if(!quiet){try{updateBaseScale();}catch(e){}try{redraw();}catch(e){}}
   }
   function placeDock(p){
     dockEnsure();
@@ -22013,17 +22059,38 @@ SPFonts.init().then(()=>{txRefreshMissing();});
     $('dockR').appendChild(p.el);
   }
   function refreshDocks(){dockSync();}
+  function dockPanel(id){
+    const p=P[id];pref.dock[id]=1;
+    if(p&&p.open){placeDock(p);if(!dock.tabs.includes(id))dock.tabs.push(id);dock.active=id;dock.open=true;}
+    savePref();if(p)syncPanel(p);dockSync();
+  }
+  function undockPanel(id,pos){
+    const p=P[id];pref.dock[id]=null;savePref();
+    dock.tabs=dock.tabs.filter(x=>x!==id);
+    if(p){p.el.classList.remove('docked','dock-hide');document.body.appendChild(p.el);
+      if(p.open){const sp=pos||pref.pos[id]||defaultPos(id);p.el.dataset.x=sp[0];p.el.dataset.y=sp[1];if(pos)pref.pos[id]=[sp[0],sp[1]];applySize(p);clamp(p);}
+      syncPanel(p);}
+    dockSync();
+  }
   window.__spOpenPanel=(id)=>{try{openPanel(id);}catch(e){console.warn(e);}};
   function openPanel(id,opts){
     const p=build(id);if(!p)return;
     opts=opts||{};
-    const isL=id==='layers';
-    if(!isL){Object.keys(P).forEach(k=>{if(k!==id&&k!=='layers'&&P[k].open)closePanel(k,true);});dock.toolPanel=id;}
+    // Only one unpinned FLOATING panel at a time; pinned ones and docked ones stay.
+    Object.keys(P).forEach(k=>{const q=P[k];if(k!==id&&q.open&&!pref.dock[k]&&!pref.pin[k]&&!PANELS[k].keep)closePanel(k,true);});
     fill(p);
-    p.open=true;p.el.classList.add('show');placeDock(p);
-    if(!opts.keepTab)dock.tab=isL?'layers':'tool';
-    if(!opts.keepClosed){dock.open=true;saveDockOpen();}
-    syncPanel(p);dockSync();
+    p.open=true;p.el.classList.add('show');
+    if(pref.dock[id]){
+      placeDock(p);if(!dock.tabs.includes(id))dock.tabs.push(id);
+      if(!opts.keepActive)dock.active=id;
+      if(!opts.keepClosed)dock.open=true;
+    }else{
+      if(p.el.classList.contains('docked')){p.el.classList.remove('docked');document.body.appendChild(p.el);}
+      const sp=pref.pos[id]||defaultPos(id);
+      p.el.dataset.x=sp[0];p.el.dataset.y=sp[1];
+      applySize(p);clamp(p);
+    }
+    syncPanel(p);dockSync(!!opts.quiet);
     try{const b=p.body;b.scrollTop=0;}catch(e){}
     if(id==='selection'){try{window.__spSelCtx&&window.__spSelCtx();}catch(e){}}
     if(id==='colour'){try{window.__colOnOpen&&window.__colOnOpen();}catch(e){}}
@@ -22035,12 +22102,10 @@ SPFonts.init().then(()=>{txRefreshMissing();});
     p.open=false;p.el.classList.remove('show');p.el.classList.remove('dock-hide');
     if(id==='width'){try{window.__wpPanel(false);}catch(e){}}
     if(id==='mug'){try{window.__mugOnClose&&window.__mugOnClose();}catch(e){}}
-    if(id!=='layers'&&dock.toolPanel===id)dock.toolPanel=null;
-    syncPanel(p);if(!quiet)dockSync();
+    syncPanel(p);dockSync(!!quiet);
   }
-  function togglePanel(id){if(dockVisible(id))closeDock();else openPanel(id);}
-  function closeDock(){dock.open=false;saveDockOpen();dockSync();}
-  function toggleDock(id){/* one dock now: nothing to float */}
+  function togglePanel(id){if(dockVisible(id))closePanel(id);else openPanel(id);}
+  function toggleDock(id){if(pref.dock[id])undockPanel(id);else dockPanel(id);}
   // ---- size: remembered per panel; docked panels size themselves, so the saved size is only applied while floating ----
   function applySize(p){
     const sz=pref.size[p.id];if(!sz||p.el.classList.contains('docked'))return;
@@ -22248,9 +22313,8 @@ SPFonts.init().then(()=>{txRefreshMissing();});
     if(t.proxy){
       const pb=$(t.proxy);
       if(!pb)return;
-      if(!toolActive(t)){pb.click();lastTool=t.id;}
-      else if(t.panel){if(dockVisible(t.panel))closeDock();else openPanel(t.panel);}
-      else{dock.tab='tool';dock.open=true;saveDockOpen();dockSync();}
+      if(!toolActive(t)||!t.panel){pb.click();lastTool=t.id;if(t.panel)openPanel(t.panel);}
+      else togglePanel(t.panel);
     }else if(t.panel){
       lastTool=t.id;togglePanel(t.panel);
     }
@@ -22263,14 +22327,6 @@ SPFonts.init().then(()=>{txRefreshMissing();});
       b.classList.toggle('open',!!(t.panel&&dockVisible(t.panel)&&(!t.proxy||toolActive(t))));
       b.setAttribute('aria-pressed',toolActive(t)?'true':'false');
     });
-    if(dock.ready){
-      const at=(TOOLS.find(x=>!x.sep&&x.proxy&&toolActive(x))||{}).id||null;
-      if(at&&at!==dock.lastTool){
-        dock.lastTool=at;const t=TOOLS.find(x=>x.id===at);
-        if(t&&t.panel){openPanel(t.panel,{keepTab:true,keepClosed:true});}
-        else{Object.keys(P).forEach(k=>{if(k!=='layers'&&P[k].open)closePanel(k,true);});dock.toolPanel=null;dockSync();}
-      }
-    }
     // The Brush icon also stands for the current drawing tool family: none of Pen/Eraser/Smudge selected means plain brush when free-drawing.
   }
   // keep the rail in step with the real tool buttons (class changes only; cheap)
@@ -22282,13 +22338,13 @@ SPFonts.init().then(()=>{txRefreshMissing();});
   // selecting a stroke opens the Selection panel (the old sidebar showed it automatically)
   try{
     const ss=$('strokeSelectSection');
-    if(ss)new MutationObserver(()=>{const em=window.__spEditingMotif&&window.__spEditingMotif();if(em){if(P.selection&&P.selection.open)closePanel('selection');return;} if(P.boolean&&P.boolean.open)return; if(P.width&&P.width.open)return; if(P.contour&&P.contour.open)return; if(P.gradient&&P.gradient.open)return; if(P.adjust&&P.adjust.open)return; if(P.colour&&P.colour.open)return; /* Colour panel open: it edits the selection's Stroke and Fill, so keep it in front */ /* Shape builder open: leave the Selection panel shut so it can't push the Shape builder away */ /* inside Edit Motif the Stroke panel is the one to use; the Selection panel only piled up on top of it */if(ss.style.display!=='none'&&!(P.selection&&P.selection.open)&&false)openPanel('selection'); /* the section only shows while a stroke is selected in Edit mode / motif editing */}).observe(ss,{attributes:true,attributeFilter:['style']});
+    if(ss)new MutationObserver(()=>{const em=window.__spEditingMotif&&window.__spEditingMotif();if(em){if(P.selection&&P.selection.open)closePanel('selection');return;} if(P.boolean&&P.boolean.open)return; if(P.width&&P.width.open)return; if(P.contour&&P.contour.open)return; if(P.gradient&&P.gradient.open)return; if(P.adjust&&P.adjust.open)return; if(P.colour&&P.colour.open)return; /* Colour panel open: it edits the selection's Stroke and Fill, so keep it in front */ /* Shape builder open: leave the Selection panel shut so it can't push the Shape builder away */ /* inside Edit Motif the Stroke panel is the one to use; the Selection panel only piled up on top of it */if(ss.style.display!=='none'&&!(P.selection&&P.selection.open)&&!(P.selection&&P.selection.open))openPanel('selection'); /* the section only shows while a stroke is selected in Edit mode / motif editing */}).observe(ss,{attributes:true,attributeFilter:['style']});
   }catch(e){}
   // ---- reset + resize ----
   function resetPanels(){
     pref={pos:{},dock:{},pin:{}};savePref();
     Object.keys(P).forEach(k=>{const p=P[k];if(p.el.classList.contains('docked')){p.el.classList.remove('docked');document.body.appendChild(p.el);}if(p.open){const d=defaultPos(k);p.el.dataset.x=d[0];p.el.dataset.y=d[1];clamp(p);}syncPanel(p);});
-    refreshDocks();
+    dock.tabs.length=0;dock.active=null;dock.open=true;refreshDocks();
     try{setStatus('Panels are back in their usual places.');}catch(e){}
   }
   let rz=0;
@@ -22304,11 +22360,12 @@ SPFonts.init().then(()=>{txRefreshMissing();});
   // pinned panels come back where they were
   setTimeout(()=>{
     dockEnsure();
-    openPanel('layers',{keepTab:true,keepClosed:true});
-    const at=TOOLS.find(x=>!x.sep&&x.proxy&&toolActive(x))||TOOLS.find(x=>x.id==='brush');
-    dock.lastTool=at.id;
-    if(at.panel)openPanel(at.panel,{keepTab:true,keepClosed:true});
-    dock.tab='tool';dock.ready=true;dockSync();
+    // restore the docked tabs from last time (same order, same active tab, same collapsed state)
+    const order=(dock.saved||[]).filter(id=>PANELS[id]&&pref.dock[id]);
+    const act=dock.active;
+    order.forEach(id=>openPanel(id,{keepActive:true,keepClosed:true,quiet:true}));
+    if(act&&order.includes(act))dock.active=act;
+    dockSync();
   },400);
   window.__sketchpadPanels={open:openPanel,close:closePanel,toggle:togglePanel,reset:resetPanels,state:()=>({pref,open:Object.keys(P).filter(k=>P[k].open),docked:Object.keys(P).filter(k=>P[k].el.classList.contains('docked'))})};
 })();
