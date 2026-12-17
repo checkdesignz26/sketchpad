@@ -836,6 +836,12 @@ details.selsame{margin-top:8px}.sel-motif-only{display:contents}.selgrid .selmul
 .fgroup .fpanel .fp-head,.fgroup .fpanel .fp-rz{display:none!important}
 .fgroup .fpanel.g-hide{display:none!important}
 .fgroup .fpanel .fp-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding-bottom:30px}
+#dockR.cc{align-self:flex-start;height:auto}
+#dockR.cc .sd-tabs{border-bottom:0}
+.sd-tab.mk-before,.fg-tab.mk-before{box-shadow:0 -4px 0 var(--pink)}
+.sd-tab.mk-after,.fg-tab.mk-after{box-shadow:0 4px 0 var(--pink)}
+.fg-tab.mk-before{box-shadow:-4px 0 0 var(--pink)}
+.fg-tab.mk-after{box-shadow:4px 0 0 var(--pink)}
 </style>
 
 </head>
@@ -1791,7 +1797,7 @@ const canvas=document.getElementById('canvas'),mainCtx=canvas.getContext('2d'),w
 try{if(/[?&]suite\b/.test(location.search)||window.self!==window.top)document.documentElement.classList.add('in-suite');}catch(e){}
 if(window.navigator.standalone)document.documentElement.classList.add('is-standalone');
 const W=1800,H=1800,TILE=780,C=(W-TILE)/2;let TW=TILE,TH=TILE,CX=C,CY=C; // TILE = the tile's LONG side (always 780); TW x TH is the real repeat tile (rectangular cards), centred on the canvas
-const APP_V='v579-dev'; // keep in step with CACHE in sw.js
+const APP_V='v580-dev'; // keep in step with CACHE in sw.js
 let viewLocked=(function(){try{return localStorage.getItem('sp-viewLock')==='1';}catch(e){return false;}})(); // Lock view: finger pan / pinch no longer move the canvas
 let rotLocked=(function(){try{return localStorage.getItem('sp-rotLock')!=='0';}catch(e){return true;}})();
 let zoom=1,panX=0,panY=0,rot=0,showTiling=true,showGuides=sessionStorage.getItem('sp-showGuides')==='1',layout='grid',mode='draw';
@@ -22031,8 +22037,8 @@ SPFonts.init().then(()=>{txRefreshMissing();});
     syncRail();
   }
   // ===== Tabbed dock (like Illustrator): any panel can be docked into one shared tab group beside the canvas =====
-  const dock=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('sp-dock-v2')||'{}')||{};}catch(e){}return {open:o.open!==false,tabs:[],active:o.active||null,saved:Array.isArray(o.order)?o.order:[]};})();
-  const saveDock=()=>{try{localStorage.setItem('sp-dock-v2',JSON.stringify({open:dock.open,order:dock.tabs,active:dock.active}));}catch(e){}};
+  const dock=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('sp-dock-v2')||'{}')||{};}catch(e){}return {open:o.open!==false,collapsed:!!o.col,tabs:[],active:o.active||null,saved:Array.isArray(o.order)?o.order:[]};})();
+  const saveDock=()=>{try{localStorage.setItem('sp-dock-v2',JSON.stringify({open:dock.open,col:dock.collapsed,order:dock.tabs,active:dock.active}));}catch(e){}};
   let dockBar=null,dockList=null,dockHandle=null;
   function dockEnsure(){
     const host=$('dockR');if(!host||dockBar)return;
@@ -22051,41 +22057,61 @@ SPFonts.init().then(()=>{txRefreshMissing();});
     if(!dockList)return;dockList.textContent='';
     dock.tabs.forEach(id=>{
       const def=PANELS[id];if(!def)return;
-      const t=document.createElement('div');t.className='sd-tab'+(dock.active===id?' on':'');t.dataset.id=id;t.setAttribute('role','tab');t.setAttribute('aria-selected',dock.active===id?'true':'false');t.tabIndex=0;
+      const t=document.createElement('div');t.className='sd-tab'+(dock.active===id?' cur':'')+(dock.active===id&&!dock.collapsed?' on':'');t.dataset.id=id;t.setAttribute('role','tab');t.setAttribute('aria-selected',dock.active===id&&!dock.collapsed?'true':'false');t.tabIndex=0;
       t.innerHTML='<span class="sd-ic">'+svg(def.icon)+'</span><span class="sd-nm"></span><button type="button" class="sd-close" aria-label="Close '+def.title+'" title="Close">×</button>';
       t.querySelector('.sd-nm').textContent=def.title;
       t.querySelector('.sd-close').onclick=e=>{e.stopPropagation();closePanel(id,false,true);};
-      t.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();dock.active=id;saveDock();dockSync();}};
+      t.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();dockTap(id);}};
       tabDrag(t,id);
       dockList.appendChild(t);
     });
     const on=dockList.querySelector('.sd-tab.on');if(on&&on.scrollIntoView)try{on.scrollIntoView({block:'nearest',inline:'nearest'});}catch(e){}
   }
   // tap = switch tab; drag sideways = rearrange; drag clear out of the dock = undock (float)
+  function dockTap(id){
+    dock.open=true;
+    if(dock.active===id&&!dock.collapsed)dock.collapsed=true;else{dock.active=id;dock.collapsed=false;}
+    saveDock();dockSync();
+  }
+  // shows where a dragged tab would land without touching the DOM (touch cancels the gesture if the dragged element is moved)
+  function tabMarker(listEl,t,ev,horizontal){
+    listEl.querySelectorAll('.mk-before,.mk-after').forEach(x=>x.classList.remove('mk-before','mk-after'));
+    for(const sb of listEl.querySelectorAll('[data-id]')){
+      if(sb===t)continue;const r=sb.getBoundingClientRect();
+      if(ev.clientX>=r.left&&ev.clientX<=r.right&&ev.clientY>=r.top&&ev.clientY<=r.bottom){
+        const after=horizontal?ev.clientX>r.left+r.width/2:ev.clientY>r.top+r.height/2;
+        sb.classList.add(after?'mk-after':'mk-before');return {sb,after};
+      }
+    }
+    return null;
+  }
+  function tabDrop(listEl,t,m){
+    listEl.querySelectorAll('.mk-before,.mk-after').forEach(x=>x.classList.remove('mk-before','mk-after'));
+    if(m)listEl.insertBefore(t,m.after?m.sb.nextSibling:m.sb);
+  }
   function tabDrag(t,id){
     t.addEventListener('pointerdown',e=>{
       if(e.target.closest('.sd-close'))return;
-      const x0=e.clientX,y0=e.clientY;let drag=false;const gy=e.clientY-t.getBoundingClientRect().top;
+      const x0=e.clientX,y0=e.clientY;let drag=false,mk=null;
       const mv=ev=>{
         if(!drag&&Math.hypot(ev.clientX-x0,ev.clientY-y0)>8){drag=true;t.classList.add('drag');}
         if(!drag)return;
-        // the tab moves up or down the stack as it passes its neighbours
-        for(const sb of [...dockList.querySelectorAll('.sd-tab')]){if(sb===t)continue;const r=sb.getBoundingClientRect();if(ev.clientY>r.top&&ev.clientY<r.bottom){const after=!!(sb.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_PRECEDING);dockList.insertBefore(t,after?sb.nextSibling:sb);break;}}
-        t.style.transform='';const nt=t.getBoundingClientRect().top;
-        t.style.transform='translate('+Math.min(0,ev.clientX-x0)+'px,'+(ev.clientY-gy-nt)+'px)';
+        t.style.transform='translate('+(ev.clientX-x0)+'px,'+(ev.clientY-y0)+'px)';
         const host=$('dockR').getBoundingClientRect();
-        dropHint(ev.clientX<host.left-30?{rect:{left:ev.clientX-150,top:ev.clientY-20,width:300,height:120},label:'Release to float'}:null);
+        if(ev.clientX<host.left-30){mk=null;tabMarker(dockList,t,{clientX:-1,clientY:-1});
+          const tg=dropTarget(P[id],ev.clientX,ev.clientY);dropHint(tg&&(tg.group||tg.other)?tg:{rect:{left:ev.clientX-150,top:ev.clientY-20,width:300,height:120},label:'Release to float'});}
+        else{dropHint(null);mk=tabMarker(dockList,t,ev,false);}
       };
       const up=ev=>{
         document.removeEventListener('pointermove',mv,true);document.removeEventListener('pointerup',up,true);document.removeEventListener('pointercancel',up,true);
-        dropHint(null);
-        t.classList.remove('drag');t.style.transform='';
-        if(!drag){dock.active=id;dock.open=true;saveDock();dockSync();return;}
+        dropHint(null);t.classList.remove('drag');t.style.transform='';
+        if(!drag){tabMarker(dockList,t,{clientX:-1,clientY:-1});dockTap(id);return;}
         const host=$('dockR').getBoundingClientRect();
         const out=ev.type==='pointerup'&&(ev.clientX<host.left-30||ev.clientY>host.bottom+30);
+        if(out){tabMarker(dockList,t,{clientX:-1,clientY:-1});const tg=dropTarget(P[id],ev.clientX,ev.clientY);undockPanel(id,[Math.max(8,ev.clientX-150),Math.max(8,ev.clientY-20)]);if(tg&&(tg.group||tg.other))applyDrop(id,tg);return;}
+        tabDrop(dockList,t,ev.type==='pointerup'?mk:null);
         dock.tabs=[...dockList.querySelectorAll('.sd-tab')].map(x=>x.dataset.id);
-        if(out){const tg=dropTarget(P[id],ev.clientX,ev.clientY);undockPanel(id,[Math.max(8,ev.clientX-150),Math.max(8,ev.clientY-20)]);if(tg&&(tg.group||tg.other))applyDrop(id,tg);}
-        else{saveDock();dockSync();}
+        saveDock();dockSync();
       };
       document.addEventListener('pointermove',mv,true);document.addEventListener('pointerup',up,true);document.addEventListener('pointercancel',up,true);
     });
@@ -22095,7 +22121,8 @@ SPFonts.init().then(()=>{txRefreshMissing();});
     dockEnsure();const host=$('dockR');if(!host)return;
     dock.tabs=dock.tabs.filter(id=>P[id]&&P[id].open);
     if(!dock.tabs.includes(dock.active))dock.active=dock.tabs[dock.tabs.length-1]||null;
-    dock.tabs.forEach(id=>{P[id].el.classList.toggle('dock-hide',id!==dock.active);});
+    dock.tabs.forEach(id=>{P[id].el.classList.toggle('dock-hide',id!==dock.active||dock.collapsed);});
+    $('dockR').classList.toggle('cc',!!dock.collapsed);
     const show=dock.tabs.length>0&&dock.open;
     host.classList.toggle('has',show);
     document.body.classList.toggle('dock-open',show);
@@ -22136,7 +22163,7 @@ SPFonts.init().then(()=>{txRefreshMissing();});
     p.open=true;p.el.classList.add('show');
     if(pref.dock[id]){
       placeDock(p);if(!dock.tabs.includes(id))dock.tabs.push(id);
-      if(!opts.keepActive)dock.active=id;
+      if(!opts.keepActive){dock.active=id;dock.collapsed=false;}
       if(!opts.keepClosed)dock.open=true;
     }else{
       if(p.el.classList.contains('docked')){p.el.classList.remove('docked');document.body.appendChild(p.el);}
@@ -22288,28 +22315,22 @@ SPFonts.init().then(()=>{txRefreshMissing();});
     t.addEventListener('contextmenu',e=>e.preventDefault());
     t.addEventListener('pointerdown',e=>{
       if(e.target.closest('.fg-x'))return;
-      const x0=e.clientX,y0=e.clientY;let drag=false,away=false;const gx=e.clientX-t.getBoundingClientRect().left;
+      const x0=e.clientX,y0=e.clientY;let drag=false,away=false,mk=null;
       const mv=ev=>{
         if(!drag&&Math.hypot(ev.clientX-x0,ev.clientY-y0)>10){drag=true;t.classList.add('drag');}
         if(!drag)return;
         const sr=g.tabsEl.getBoundingClientRect();
         away=ev.clientY<sr.top-26||ev.clientY>sr.bottom+26||ev.clientX<sr.left-40||ev.clientX>sr.right+40;
-        if(!away){
-          for(const sb of [...g.tl.querySelectorAll('.fg-tab')]){if(sb===t)continue;const r=sb.getBoundingClientRect();if(ev.clientX>r.left&&ev.clientX<r.right){const after=!!(sb.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_PRECEDING);g.tl.insertBefore(t,after?sb.nextSibling:sb);break;}}
-          t.style.transform='';const nl=t.getBoundingClientRect().left;t.style.transform='translate('+(ev.clientX-gx-nl)+'px,0)';dropHint(null);
-        }else{
-          t.style.transform='translate('+(ev.clientX-x0)+'px,'+(ev.clientY-y0)+'px)';
-          dropHint(dropTarget(P[id],ev.clientX,ev.clientY,g));
-        }
+        t.style.transform='translate('+(ev.clientX-x0)+'px,'+(ev.clientY-y0)+'px)';
+        if(!away){dropHint(null);mk=tabMarker(g.tl,t,ev,true);}
+        else{mk=null;tabMarker(g.tl,t,{clientX:-1,clientY:-1},true);dropHint(dropTarget(P[id],ev.clientX,ev.clientY,g));}
       };
       const up=ev=>{
         document.removeEventListener('pointermove',mv,true);document.removeEventListener('pointerup',up,true);document.removeEventListener('pointercancel',up,true);
         t.classList.remove('drag');t.style.transform='';dropHint(null);
-        if(!drag){
-          if(g.active===id&&!g.collapsed)gCollapse(g,true);else gActivate(g,id,true);
-          return;
-        }
-        if(ev.type==='pointercancel'||!away){g.panels=[...g.tl.querySelectorAll('.fg-tab')].map(x=>x.dataset.id);gApply(g);return;}
+        if(!drag){tabMarker(g.tl,t,{clientX:-1,clientY:-1},true);if(g.active===id&&!g.collapsed)gCollapse(g,true);else gActivate(g,id,true);return;}
+        if(ev.type==='pointercancel'||!away){tabDrop(g.tl,t,ev.type==='pointerup'?mk:null);g.panels=[...g.tl.querySelectorAll('.fg-tab')].map(x=>x.dataset.id);gApply(g);return;}
+        tabMarker(g.tl,t,{clientX:-1,clientY:-1},true);
         const tgt=dropTarget(P[id],ev.clientX,ev.clientY,g);
         gRemove(id,{keepOpen:true,pos:[Math.max(8,ev.clientX-120),Math.max(8,ev.clientY-20)]});
         if(tgt)applyDrop(id,tgt);
