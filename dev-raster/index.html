@@ -20,7 +20,7 @@
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>TEST Tool options strip</title>
+<title>TEST Resize + tool strip</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pattern Sketch">
@@ -1727,7 +1727,7 @@ const canvas=document.getElementById('canvas'),mainCtx=canvas.getContext('2d'),w
 try{if(/[?&]suite\b/.test(location.search)||window.self!==window.top)document.documentElement.classList.add('in-suite');}catch(e){}
 if(window.navigator.standalone)document.documentElement.classList.add('is-standalone');
 const W=1800,H=1800,TILE=780,C=(W-TILE)/2;let TW=TILE,TH=TILE,CX=C,CY=C; // TILE = the tile's LONG side (always 780); TW x TH is the real repeat tile (rectangular cards), centred on the canvas
-const APP_V='v571-dev'; // keep in step with CACHE in sw.js
+const APP_V='v572-dev'; // keep in step with CACHE in sw.js
 let viewLocked=(function(){try{return localStorage.getItem('sp-viewLock')==='1';}catch(e){return false;}})(); // Lock view: finger pan / pinch no longer move the canvas
 let rotLocked=(function(){try{return localStorage.getItem('sp-rotLock')!=='0';}catch(e){return true;}})();
 let zoom=1,panX=0,panY=0,rot=0,showTiling=true,showGuides=sessionStorage.getItem('sp-showGuides')==='1',layout='grid',mode='draw';
@@ -4237,11 +4237,19 @@ function applyProjectResize(phys,mode){
   try{scheduleAutosave();}catch(e){}
   return {k,tw,th};
 }
-async function resizeProjectFlow(){
-  if(!activeProject){setStatus('Open a project first, then resize it.');return;}
+async function resizeProjectFlow(id){
+  const tid=id||(activeProject&&activeProject.id);
+  if(!tid){setStatus('Open a project first, then resize it.');return;}
   if(editingMotifId){setStatus('Tap Done or Cancel on the motif you are editing first, then resize.');return;}
-  const t=tilePhys||{w:3600,h:Math.round(3600*TH/TW),unit:'px',dpi:300};
-  const r=await projAsk({title:'📐 Resize project',fields:[
+  const isOpen=!!(activeProject&&activeProject.id===tid);
+  let srcMeta0=null,t;
+  if(isOpen){srcMeta0=activeProject;t=tilePhys||{w:3600,h:Math.round(3600*TH/TW),unit:'px',dpi:300};}
+  else{
+    let doc;try{[srcMeta0,doc]=await Promise.all([dbGet(PROJ_STORE,tid),dbGet(PDOC_STORE,tid)]);}catch(e){}
+    if(!srcMeta0||!doc){setStatus('⚠️ That project could not be read, so it was not resized.');return;}
+    t=doc.tilePhys||{w:3600,h:Math.round(3600*(doc.tileH||1)/(doc.tileW||1)),unit:'px',dpi:300};
+  }
+  const r=await projAsk({title:'📐 Resize project',message:'“'+((srcMeta0&&srcMeta0.name)||'Project')+'” is '+t.w+' × '+t.h+' '+(t.unit==='px'?'px':t.unit)+' at '+t.dpi+' dpi.'+(isOpen?'':' Resizing opens this project.'),fields:[
     {key:'cw',label:'New width',type:'number',value:String(t.w)},{key:'ch',label:'New height',type:'number',value:String(t.h)},
     {key:'unit',label:'Units',type:'chips',value:t.unit,options:[['px','Pixels'],['in','Inches'],['cm','cm']]},
     {key:'dpi',label:'DPI',type:'number',value:String(t.dpi)},
@@ -4252,9 +4260,14 @@ async function resizeProjectFlow(){
     validate:v=>{const w=+v.cw,h=+v.ch,d=+v.dpi;if(!(w>0&&h>0))return 'Enter a width and a height above zero.';if(!(d>=1&&d<=2400))return 'Enter a DPI between 1 and 2400.';const q=w/h;if(q>5||q<.2)return 'That shape is very long and thin. Keep the long side under 5 times the short side.';return '';}});
   if(!r)return;
   const phys={w:+r.cw,h:+r.ch,unit:r.unit||'px',dpi:+r.dpi||300},mode=r.art||'fit';
+  if(!isOpen&&r.save!=='copy'){
+    closeProjects(true);
+    if(!(await switchToProject(tid))||!activeProject||activeProject.id!==tid){setStatus('⚠️ The project could not be opened, so nothing was resized.');return;}
+  }
   if(r.save==='copy'){
     if(!(await flushBeforeSwitch()))return;
-    const srcId=activeProject.id,srcMeta=await dbGet(PROJ_STORE,srcId);
+    closeProjects(true);
+    const srcId=tid,srcMeta=await dbGet(PROJ_STORE,srcId);
     const nid=await duplicateProject(srcId);
     if(!nid){setStatus('⚠️ Could not make the copy, so nothing was resized.');return;}
     try{const metas=await dbAll(PROJ_STORE);await updateMeta(nid,{name:uniqueName(cleanName((srcMeta&&srcMeta.name||'Project')+' '+Math.round(phys.w)+'×'+Math.round(phys.h),'Resized'),metas.filter(x=>x.id!==nid))});}catch(e){}
@@ -16688,6 +16701,7 @@ async function renderProjects(){
       more.onclick=()=>tbMenu(more,[
         {head:m.name},
         {label:'✏️ Rename',run:()=>renameProject(m.id)},
+        {label:'📐 Resize project…',run:()=>resizeProjectFlow(m.id)},
         {label:'⬇️ Download Project',sub:'.json file',run:()=>exportProject(m.id)},
         isCur?{label:'🕘 Earlier Saves',sub:'automatic earlier versions',run:()=>{closeProjects(true);pressLegacy('backupsBtn')();}}:null,
         {sep:1},
@@ -18031,7 +18045,6 @@ function tbSettingsItems(btn){
   const items=[{head:'Settings'},{head:'Project'},
     {label:'💾 Save',sub:(()=>{const t=$('saveStatusPill').textContent;return t&&!/^Saved/.test(t)?t:(lastSavedAt?'Saved '+new Date(lastSavedAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'');})(),disabled:!activeProject,run:pressLegacy('quickSaveBtn')},
     {label:'🕘 Earlier saves',disabled:!activeProject,run:pressLegacy('backupsBtn')},
-    {label:'📐 Resize project…',disabled:!activeProject,run:()=>resizeProjectFlow()},
     {sep:1},{head:'Drawing'},
     {label:'Draw with finger',sw:!!fingerDraw,keep:true,help:'On: one finger uses the selected tool and two fingers pan and zoom. Off: only the Apple Pencil draws, and fingers pan and zoom.',run:()=>setFingerDraw(!fingerDraw)},
     {label:'Hold to snap shapes',sw:!!holdSnap,keep:true,help:'Pause the pencil at the end of a drawing and it turns into a clean ellipse, square or line. Turn off to keep leaf-like freehand shapes.',run:()=>{holdSnap=!holdSnap;try{localStorage.setItem('sp-holdSnap',holdSnap?'1':'0');}catch(e){}setStatus(holdSnap?'✨ Hold to snap shapes is on: pausing the pencil at the end of a drawing makes a clean shape.':'✨ Hold to snap shapes is off: your freehand shapes stay as you drew them.');}},
@@ -18077,6 +18090,7 @@ function tbCanvasItems(btn){
       {label:'Brush cursor',sw:!!brushCursorOn,keep:true,help:'Shows a ring with your brush or eraser size.',run:()=>$('viewCursorBtn').click()},
       {label:'Sharpness',sub:['Normal','Sharper','Sharpest'][sharpLevel],keep:true,help:'How crisp the picture is on screen. Sharper uses more iPad memory.',run:()=>$('viewSharpBtn').click()}
     ]},
+    {label:'📐 Resize project…',disabled:!activeProject,run:()=>resizeProjectFlow()},
     {sect:'Clear',items:[
       {label:'🧹 Clear the whole canvas…',help:'Every layer and motif. Asks first. Undo brings it back.',run:()=>$('clearAllDrawing').click()},
       {label:'🧹 Clear this layer only…',help:'Only the layer you are on. Undo brings it back.',run:()=>askYesNo('Clear this layer?','This empties the active layer and removes the placed motifs. You can Undo straight afterwards.','Clear',()=>$('clearDrawing').click())}
