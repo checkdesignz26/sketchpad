@@ -20,7 +20,7 @@
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>TEST Panel groups</title>
+<title>TEST Stacked dock tabs</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pattern Sketch">
@@ -770,10 +770,12 @@ details.selsame{margin-top:8px}.sel-motif-only{display:contents}.selgrid .selmul
 .work-row{flex:1;display:flex;gap:6px;min-height:0;min-width:0}
 .work-main{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
 #dockR{width:320px;gap:0;overflow:hidden;background:var(--sideBg);border:1px solid var(--line);border-radius:18px;margin:6px 0 0 0}
-#dockR .sd-tabs{display:flex;align-items:stretch;gap:4px;padding:6px;border-bottom:1px solid var(--line);flex:none}
-#dockR .sd-tablist{flex:1;min-width:0;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}
-#dockR .sd-tablist::-webkit-scrollbar{display:none}
-#dockR .sd-tab{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 6px 0 10px;border-radius:12px;border:1px solid var(--btnBorder);background:var(--btnBg);color:var(--text);font-size:13px;font-weight:900;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none;position:relative}
+#dockR .sd-tabs{display:flex;flex-direction:column;gap:6px;padding:6px;border-bottom:1px solid var(--line);flex:none}
+#dockR .sd-tabs .sd-btn{order:1}
+#dockR .sd-bar{display:flex;justify-content:flex-end;gap:4px}
+#dockR .sd-tablist{order:2;display:flex;flex-direction:column;gap:4px;overflow-y:auto;max-height:36vh;touch-action:pan-y}
+#dockR .sd-tab{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 6px 0 12px;border-radius:12px;border:1px solid var(--btnBorder);background:var(--btnBg);color:var(--text);font-size:14px;font-weight:900;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none;position:relative;flex:none}
+#dockR .sd-tab .sd-nm{flex:1;min-width:0;white-space:normal;line-height:1.15}
 #dockR .sd-tab.on{background:var(--accentPurple);box-shadow:inset 0 0 0 2px var(--pink)}
 #dockR .sd-tab.drag{z-index:5;opacity:.85;box-shadow:0 8px 20px rgba(0,0,0,.3)}
 #dockR .sd-ic svg{width:18px;height:18px;display:block}
@@ -1789,7 +1791,7 @@ const canvas=document.getElementById('canvas'),mainCtx=canvas.getContext('2d'),w
 try{if(/[?&]suite\b/.test(location.search)||window.self!==window.top)document.documentElement.classList.add('in-suite');}catch(e){}
 if(window.navigator.standalone)document.documentElement.classList.add('is-standalone');
 const W=1800,H=1800,TILE=780,C=(W-TILE)/2;let TW=TILE,TH=TILE,CX=C,CY=C; // TILE = the tile's LONG side (always 780); TW x TH is the real repeat tile (rectangular cards), centred on the canvas
-const APP_V='v578-dev'; // keep in step with CACHE in sw.js
+const APP_V='v579-dev'; // keep in step with CACHE in sw.js
 let viewLocked=(function(){try{return localStorage.getItem('sp-viewLock')==='1';}catch(e){return false;}})(); // Lock view: finger pan / pinch no longer move the canvas
 let rotLocked=(function(){try{return localStorage.getItem('sp-rotLock')!=='0';}catch(e){return true;}})();
 let zoom=1,panX=0,panY=0,rot=0,showTiling=true,showGuides=sessionStorage.getItem('sp-showGuides')==='1',layout='grid',mode='draw';
@@ -22035,7 +22037,7 @@ SPFonts.init().then(()=>{txRefreshMissing();});
   function dockEnsure(){
     const host=$('dockR');if(!host||dockBar)return;
     dockBar=document.createElement('div');dockBar.className='sd-tabs';
-    dockBar.innerHTML='<div class="sd-tablist" role="tablist" aria-label="Docked panels"></div><button type="button" class="sd-btn sd-float" aria-label="Float this panel" title="Float this panel (undock)">⇱</button><button type="button" class="sd-btn sd-x" aria-label="Collapse the dock" title="Collapse the dock">›</button>';
+    dockBar.innerHTML='<div class="sd-bar"><button type="button" class="sd-btn sd-float" aria-label="Float this panel" title="Float this panel (undock)">⇱</button><button type="button" class="sd-btn sd-x" aria-label="Collapse the dock" title="Collapse the dock">›</button></div><div class="sd-tablist" role="tablist" aria-label="Docked panels"></div>';
     dockList=dockBar.querySelector('.sd-tablist');
     host.prepend(dockBar);
     dockBar.querySelector('.sd-float').onclick=()=>{if(dock.active)undockPanel(dock.active);};
@@ -22063,29 +22065,29 @@ SPFonts.init().then(()=>{txRefreshMissing();});
   function tabDrag(t,id){
     t.addEventListener('pointerdown',e=>{
       if(e.target.closest('.sd-close'))return;
-      const x0=e.clientX,y0=e.clientY;let drag=false;const gx=e.clientX-t.getBoundingClientRect().left;
-      try{t.setPointerCapture(e.pointerId);}catch(_){}
+      const x0=e.clientX,y0=e.clientY;let drag=false;const gy=e.clientY-t.getBoundingClientRect().top;
       const mv=ev=>{
-        const dy=ev.clientY-y0;
-        if(!drag&&Math.hypot(ev.clientX-x0,dy)>8){drag=true;t.classList.add('drag');}
+        if(!drag&&Math.hypot(ev.clientX-x0,ev.clientY-y0)>8){drag=true;t.classList.add('drag');}
         if(!drag)return;
-        // move the tab in the strip as it passes its neighbours
-        const sibs=[...dockList.querySelectorAll('.sd-tab')].filter(x=>x!==t);
-        for(const sb of sibs){const r=sb.getBoundingClientRect();if(ev.clientX>r.left&&ev.clientX<r.right){const after=!!(sb.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_PRECEDING);dockList.insertBefore(t,after?sb.nextSibling:sb);break;}}
-        t.style.transform='';const nl=t.getBoundingClientRect().left;
-        t.style.transform='translate('+(ev.clientX-gx-nl)+'px,'+dy+'px)';
+        // the tab moves up or down the stack as it passes its neighbours
+        for(const sb of [...dockList.querySelectorAll('.sd-tab')]){if(sb===t)continue;const r=sb.getBoundingClientRect();if(ev.clientY>r.top&&ev.clientY<r.bottom){const after=!!(sb.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_PRECEDING);dockList.insertBefore(t,after?sb.nextSibling:sb);break;}}
+        t.style.transform='';const nt=t.getBoundingClientRect().top;
+        t.style.transform='translate('+Math.min(0,ev.clientX-x0)+'px,'+(ev.clientY-gy-nt)+'px)';
+        const host=$('dockR').getBoundingClientRect();
+        dropHint(ev.clientX<host.left-30?{rect:{left:ev.clientX-150,top:ev.clientY-20,width:300,height:120},label:'Release to float'}:null);
       };
       const up=ev=>{
-        t.removeEventListener('pointermove',mv);t.removeEventListener('pointerup',up);t.removeEventListener('pointercancel',up);
+        document.removeEventListener('pointermove',mv,true);document.removeEventListener('pointerup',up,true);document.removeEventListener('pointercancel',up,true);
+        dropHint(null);
+        t.classList.remove('drag');t.style.transform='';
         if(!drag){dock.active=id;dock.open=true;saveDock();dockSync();return;}
         const host=$('dockR').getBoundingClientRect();
-        const out=ev.type==='pointerup'&&(ev.clientX<host.left-30||ev.clientY>host.bottom+30||ev.clientY<host.top-70);
-        t.classList.remove('drag');t.style.transform='';
+        const out=ev.type==='pointerup'&&(ev.clientX<host.left-30||ev.clientY>host.bottom+30);
         dock.tabs=[...dockList.querySelectorAll('.sd-tab')].map(x=>x.dataset.id);
-        if(out){undockPanel(id,[Math.max(8,ev.clientX-150),Math.max(8,ev.clientY-20)]);}
+        if(out){const tg=dropTarget(P[id],ev.clientX,ev.clientY);undockPanel(id,[Math.max(8,ev.clientX-150),Math.max(8,ev.clientY-20)]);if(tg&&(tg.group||tg.other))applyDrop(id,tg);}
         else{saveDock();dockSync();}
       };
-      t.addEventListener('pointermove',mv);t.addEventListener('pointerup',up);t.addEventListener('pointercancel',up);
+      document.addEventListener('pointermove',mv,true);document.addEventListener('pointerup',up,true);document.addEventListener('pointercancel',up,true);
     });
   }
   function dockVisible(id){const q=P[id];if(!q||!q.open)return false;const g=gOf(id);if(g)return g.active===id&&!g.collapsed;return !pref.dock[id]||(dock.open&&dock.active===id);}
