@@ -20,7 +20,7 @@
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>TEST Resize + tool strip</title>
+<title>TEST Tabbed dock</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pattern Sketch">
@@ -760,19 +760,25 @@ html.in-suite .suite-only{display:block!important}
 .selsum{font-weight:800;font-size:13px;margin:2px 0 4px}
 details.selsame{margin-top:8px}.sel-motif-only{display:contents}.selgrid .selmulti{width:100%;min-height:44px}#fp-selection .section.sec-collapsed>.hint{display:none!important}details.selsame>summary::after{content:'▾';margin-left:auto;opacity:.7;transition:transform .15s}details.selsame:not([open])>summary::after{transform:rotate(-90deg)}details.selsame>summary .sel-q{margin-left:auto;order:2}details.selsame>summary::after{order:3;margin-left:4px}details.selsame>summary::marker{content:''}details.selsame>summary{list-style:none;cursor:pointer;font-weight:800;font-size:13px;min-height:36px;display:flex;align-items:center}
 
+.tb-row #tbMoreMain{right:0}.tb-row #tbMoreCanvas{right:52px}
 .tb-icon,#tbMoreMain{min-width:48px;width:48px;height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center}
 .tb-icon .tb-ico,#tbMoreMain .tb-ico{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .tb-icon:disabled{opacity:.4}
 
-#toolStrip{display:none;align-items:center;gap:12px;min-height:44px;padding:2px 12px;font-size:13px;font-weight:700;border-top:1px solid var(--line);background:var(--toolbarBg,var(--panel));overflow-x:auto;white-space:nowrap}
-body.strip-on #toolStrip{display:flex}
-#toolStrip .ts-name{font-weight:900}
-#toolStrip .ts-ctl label{display:inline-flex;align-items:center;gap:8px}
-#toolStrip input[type=range]{width:170px;accent-color:var(--pink)}
-#toolStrip .ts-val{min-width:44px;opacity:.8}
-#toolStrip .ts-info{opacity:.8;font-weight:600;overflow:hidden;text-overflow:ellipsis}
-#toolStrip .ts-btn{min-height:36px;padding:4px 12px;border-radius:10px;border:1px solid var(--btnBorder);background:var(--btnBg);color:var(--text);font:inherit;font-weight:800;cursor:pointer}
-#toolStrip .ts-btn.on{background:var(--accentPurple);box-shadow:inset 0 0 0 2px var(--pink)}
+
+/* One docked panel beside the canvas: Tool / Layers tabs */
+#dockR{width:320px;gap:0;overflow:hidden;background:var(--sideBg);border:1px solid var(--line);border-radius:18px;margin:6px 6px 6px 0}
+#dockR .sd-tabs{display:flex;align-items:stretch;gap:4px;padding:6px;border-bottom:1px solid var(--line);flex:none}
+#dockR .sd-tab{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--btnBorder);background:var(--btnBg);color:var(--text);font:inherit;font-size:15px;font-weight:900;cursor:pointer}
+#dockR .sd-tab.on{background:var(--accentPurple);box-shadow:inset 0 0 0 2px var(--pink)}
+#dockR .sd-x{font-size:24px;font-weight:900;flex:none;width:44px;min-height:44px;border-radius:12px;border:1px solid var(--btnBorder);background:var(--btnBg);color:var(--text);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+#dockR .sd-sub{padding:6px 14px 2px;font-size:12px;font-weight:800;opacity:.7;text-transform:uppercase;letter-spacing:.04em;flex:none}
+#dockR .sd-empty{padding:18px 14px;font-size:14px;font-weight:700;opacity:.75}
+#dockR .fpanel{flex:1 1 0;min-height:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+#dockR .fpanel .fp-head,#dockR .fpanel .fp-rz{display:none!important}
+#dockR .fpanel.dock-hide{display:none!important}
+#dockR .fpanel .fp-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding-bottom:16px}
+#dockHandle{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:70;width:30px;height:72px;border-radius:14px 0 0 14px;border:1px solid var(--line);border-right:0;background:var(--sideBg);color:var(--text);font-size:20px;font-weight:900;cursor:pointer;display:none}
 </style>
 
 </head>
@@ -1579,6 +1585,7 @@ body.strip-on #toolStrip{display:flex}
         <button id="undoBtn" class="tool-btn tb-icon" data-ovp="2" data-ovl="↩️ Undo" aria-label="Undo" title="Undo"><svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
         <button id="redoBtn" class="tool-btn tb-icon" data-ovp="3" data-ovl="↪️ Redo" aria-label="Redo" title="Redo"><svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
         <button id="exportMenuBtn" class="tool-btn primary tb-fix" aria-haspopup="menu" aria-expanded="false" title="Export as image or SVG">📸 Export ▾</button>
+        <button id="tbMoreCanvas" class="tool-btn tb-more" aria-haspopup="menu" aria-expanded="false" style="display:none">🧭 Canvas</button>
         <button id="tbMoreMain" class="tool-btn tb-more" aria-haspopup="menu" aria-expanded="false" style="display:none" aria-label="Settings" title="Settings"><svg class="tb-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
       </div>
       <div class="tb-row tb-canvas" id="tbCanvas">
@@ -1610,7 +1617,6 @@ body.strip-on #toolStrip{display:flex}
         <button id="tbRepeatPill" class="tool-btn" data-ovp="4" data-ovl="🔁 Repeat layout" title="Repeat layout: tap to change how the tile repeats">🔁 Grid · Tiling On</button>
         <button id="zoomPill" class="tool-btn" data-ovp="3" data-ovl="🔍 Zoom" title="Zoom, Fit to canvas, 100%, reset">100% ▾</button>
         <button id="viewToggleBtn" class="tool-btn" data-ovp="1" data-ovl="👁️ View" aria-haspopup="menu" title="Rotation, guides, symmetry, tiling, theme">👁️ View ▾</button>
-        <button id="tbMoreCanvas" class="tool-btn tb-more" aria-haspopup="menu" aria-expanded="false" style="display:none">🧭 Canvas</button>
       </div>
       <div id="tbLegacy" style="display:none" aria-hidden="true">
         <button id="newProjectBtn" type="button">New Project</button>
@@ -1727,7 +1733,7 @@ const canvas=document.getElementById('canvas'),mainCtx=canvas.getContext('2d'),w
 try{if(/[?&]suite\b/.test(location.search)||window.self!==window.top)document.documentElement.classList.add('in-suite');}catch(e){}
 if(window.navigator.standalone)document.documentElement.classList.add('is-standalone');
 const W=1800,H=1800,TILE=780,C=(W-TILE)/2;let TW=TILE,TH=TILE,CX=C,CY=C; // TILE = the tile's LONG side (always 780); TW x TH is the real repeat tile (rectangular cards), centred on the canvas
-const APP_V='v572-dev'; // keep in step with CACHE in sw.js
+const APP_V='v573-dev'; // keep in step with CACHE in sw.js
 let viewLocked=(function(){try{return localStorage.getItem('sp-viewLock')==='1';}catch(e){return false;}})(); // Lock view: finger pan / pinch no longer move the canvas
 let rotLocked=(function(){try{return localStorage.getItem('sp-rotLock')!=='0';}catch(e){return true;}})();
 let zoom=1,panX=0,panY=0,rot=0,showTiling=true,showGuides=sessionStorage.getItem('sp-showGuides')==='1',layout='grid',mode='draw';
@@ -18050,7 +18056,6 @@ function tbSettingsItems(btn){
     {label:'Hold to snap shapes',sw:!!holdSnap,keep:true,help:'Pause the pencil at the end of a drawing and it turns into a clean ellipse, square or line. Turn off to keep leaf-like freehand shapes.',run:()=>{holdSnap=!holdSnap;try{localStorage.setItem('sp-holdSnap',holdSnap?'1':'0');}catch(e){}setStatus(holdSnap?'✨ Hold to snap shapes is on: pausing the pencil at the end of a drawing makes a clean shape.':'✨ Hold to snap shapes is off: your freehand shapes stay as you drew them.');}},
     {label:'Auto-straighten long lines',sw:!!autoStraight,keep:true,help:'A long, nearly straight line snaps to a clean horizontal or vertical line. Undo removes it.',run:()=>{autoStraight=!autoStraight;try{localStorage.setItem('sp-autoStraight',autoStraight?'1':'0');}catch(e){}setStatus(autoStraight?'📏 Auto-straighten is on: long, nearly straight lines snap to horizontal or vertical.':'📏 Auto-straighten is off.');}},
     {label:'Stay in Draw',sw:!!drawLock,keep:true,help:'Stops accidental Edit: the app will not jump into Edit by itself, and the Edit button needs two taps.',run:()=>{drawLock=!drawLock;try{localStorage.setItem('sp-drawLock',drawLock?'1':'0');}catch(e){}if(drawLock&&mode==='edit'){$('drawModeBtn').click();}setStatus(drawLock?'🔒 Stay in Draw is on. The app will not jump into Edit by itself, and the Edit button needs two taps.':'🔓 Stay in Draw is off.');}},
-    {label:'Open panel when I pick a tool',sw:!!(window.__spPanelMode&&window.__spPanelMode.auto()),keep:true,help:'Off (recommended): picking a tool leaves the canvas clear and shows a thin options strip under the toolbar. Tap Options there, or a panel icon on the left, to open the full panel. On: the full panel opens straight away, as it used to.',run:()=>{const m=window.__spPanelMode;if(m)m.set(!m.auto());}},
     {sep:1},{head:'Appearance'},
     {seg:[['light','☀️ Signature Light'],['dark','🌙 Signature Dark'],['studiolight','☀️ Studio Light'],['studio','🌙 Studio Dark']].map(([k,l])=>({label:(themeNow()===k?'✓ ':'')+l,on:themeNow()===k,keep:true,run:()=>themeApply(k)})),grid:true},
     {sep:1},{head:'About'},
@@ -19892,7 +19897,7 @@ function qaOpen(open){
 }
 $('tbQuickBtn').onclick=()=>qaOpen();
 // Quick actions starts open (until you close it yourself; then it stays closed)
-setTimeout(()=>{try{if(localStorage.getItem('sp-qaOpen')!=='0'&&$('qaPanel').style.display==='none')qaOpen(true);}catch(e){}},900);
+setTimeout(()=>{try{if(localStorage.getItem('sp-qaOpen')==='1'&&$('qaPanel').style.display==='none')qaOpen(true);}catch(e){}},900);
 $('qaCloseBtn').onclick=()=>qaOpen(false);
 makeFloatPanelDraggable('qaPanel','qaPanelHandle');
 setInterval(qaSync,500);
@@ -21967,35 +21972,58 @@ SPFonts.init().then(()=>{txRefreshMissing();});
     const db=p.el.querySelector('.fp-dock');db.classList.toggle('on',docked);db.innerHTML=svg(docked?'undock':'dock');db.title=docked?'Float over the canvas':'Dock beside the canvas';
     syncRail();
   }
-  function placeDock(p,side){
-    const host=$(side==='R'?'dockR':'dockL');
-    p.el.classList.add('docked');p.el.style.transform='';p.el.style.maxHeight='';p.el.style.width='';p.el.style.height='';
-    host.appendChild(p.el);
+  // ===== One docked panel beside the canvas, with tabs: Tool (options of the active tool) and Layers =====
+  const dock={open:(()=>{try{return localStorage.getItem('sp-dockOpen')!=='0';}catch(e){return true;}})(),tab:'tool',toolPanel:null,lastTool:undefined,ready:false};
+  const saveDockOpen=()=>{try{localStorage.setItem('sp-dockOpen',dock.open?'1':'0');}catch(e){}};
+  let dockBar=null,dockEmpty=null,dockSub=null,dockHandle=null;
+  function dockEnsure(){
+    const host=$('dockR');if(!host||dockBar)return;
+    dockBar=document.createElement('div');dockBar.className='sd-tabs';dockBar.setAttribute('role','tablist');
+    dockBar.innerHTML='<button type="button" role="tab" data-t="tool" class="sd-tab">Tool</button><button type="button" role="tab" data-t="layers" class="sd-tab">Layers</button><button type="button" class="sd-x" aria-label="Hide the panel dock" title="Hide the panel dock">›</button>';
+    dockSub=document.createElement('div');dockSub.className='sd-sub';
+    dockEmpty=document.createElement('div');dockEmpty.className='sd-empty';
+    host.prepend(dockBar,dockSub,dockEmpty);
+    dockBar.querySelectorAll('.sd-tab').forEach(b=>b.onclick=()=>{const t=b.dataset.t;if(t==='layers'){if(!(P.layers&&P.layers.open))openPanel('layers',{keepTab:true});dock.tab='layers';}else dock.tab='tool';dock.open=true;saveDockOpen();dockSync();});
+    dockBar.querySelector('.sd-x').onclick=()=>{dock.open=false;saveDockOpen();dockSync();};
+    ['pointerdown','touchstart','mousedown','click'].forEach(ev=>host.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
+    dockHandle=document.createElement('button');dockHandle.type='button';dockHandle.id='dockHandle';dockHandle.setAttribute('aria-label','Show the panel dock');dockHandle.title='Show panels';dockHandle.textContent='‹';
+    dockHandle.onclick=()=>{dock.open=true;saveDockOpen();dockSync();};
+    document.body.appendChild(dockHandle);
   }
-  function refreshDocks(){
-    ['dockL','dockR'].forEach(id=>{const h=$(id);if(!h)return;h.classList.toggle('has',!!h.querySelector('.fpanel.show'));});
+  function dockVisible(id){const q=P[id];return !!(dock.open&&q&&q.open&&!q.el.classList.contains('dock-hide'));}
+  function dockSync(){
+    dockEnsure();const host=$('dockR');if(!host)return;
+    Object.keys(P).forEach(k=>{const q=P[k];if(!q.open)return;const show=k==='layers'?dock.tab==='layers':(dock.tab==='tool'&&dock.toolPanel===k);q.el.classList.toggle('dock-hide',!show);});
+    host.classList.toggle('has',dock.open);
+    document.body.classList.toggle('dock-open',dock.open);
+    if(dockBar){dockBar.querySelectorAll('.sd-tab').forEach(b=>{const on=b.dataset.t===dock.tab;b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');});}
+    const toolTitle=dock.toolPanel&&PANELS[dock.toolPanel]?PANELS[dock.toolPanel].title:'';
+    const at=TOOLS.find(x=>x.id===dock.lastTool);
+    if(dockSub){dockSub.style.display=dock.tab==='tool'?'':'none';dockSub.textContent=toolTitle?toolTitle+' options':'';}
+    if(dockEmpty){const show=dock.tab==='tool'&&!dock.toolPanel;dockEmpty.style.display=show?'':'none';dockEmpty.textContent=at?((at.label||'').split(' (')[0]+' has no options panel — its controls are on the canvas.'):'Pick a tool to see its options here.';}
+    if(dockHandle)dockHandle.style.display=dock.open?'none':'block';
+    syncRail();
     try{tbFitSoon();}catch(e){}
     try{updateBaseScale();}catch(e){}
     try{redraw();}catch(e){}
   }
+  function placeDock(p){
+    dockEnsure();
+    p.el.classList.add('docked');p.el.style.transform='';p.el.style.maxHeight='';p.el.style.width='';p.el.style.height='';
+    $('dockR').appendChild(p.el);
+  }
+  function refreshDocks(){dockSync();}
   window.__spOpenPanel=(id)=>{try{openPanel(id);}catch(e){console.warn(e);}};
   function openPanel(id,opts){
     const p=build(id);if(!p)return;
     opts=opts||{};
-    // Only one unpinned panel at a time; pinned ones stay.
-    let inheritDock=null;
-    Object.keys(P).forEach(k=>{const q=P[k];if(k!==id&&q.open&&!pref.pin[k]&&!PANELS[k].keep){if(q.el.classList.contains('docked')&&!pref.dock[id])inheritDock=pref.dock[k]||null;closePanel(k,true);}});
+    const isL=id==='layers';
+    if(!isL){Object.keys(P).forEach(k=>{if(k!==id&&k!=='layers'&&P[k].open)closePanel(k,true);});dock.toolPanel=id;}
     fill(p);
-    const want=pref.dock[id]||inheritDock;
-    p.open=true;p.el.classList.add('show');
-    if(want&&!p.el.classList.contains('docked'))placeDock(p,want);
-    else if(!want&&p.el.classList.contains('docked')){p.el.classList.remove('docked');document.body.appendChild(p.el);}
-    if(!p.el.classList.contains('docked')){
-      const sp=pref.pos[id]||defaultPos(id);
-      p.el.dataset.x=sp[0];p.el.dataset.y=sp[1];
-      applySize(p);clamp(p);
-    }
-    syncPanel(p);refreshDocks();
+    p.open=true;p.el.classList.add('show');placeDock(p);
+    if(!opts.keepTab)dock.tab=isL?'layers':'tool';
+    if(!opts.keepClosed){dock.open=true;saveDockOpen();}
+    syncPanel(p);dockSync();
     try{const b=p.body;b.scrollTop=0;}catch(e){}
     if(id==='selection'){try{window.__spSelCtx&&window.__spSelCtx();}catch(e){}}
     if(id==='colour'){try{window.__colOnOpen&&window.__colOnOpen();}catch(e){}}
@@ -22004,23 +22032,15 @@ SPFonts.init().then(()=>{txRefreshMissing();});
   }
   function closePanel(id,quiet){
     const p=P[id];if(!p||!p.open)return;
-    p.open=false;p.el.classList.remove('show');
+    p.open=false;p.el.classList.remove('show');p.el.classList.remove('dock-hide');
     if(id==='width'){try{window.__wpPanel(false);}catch(e){}}
     if(id==='mug'){try{window.__mugOnClose&&window.__mugOnClose();}catch(e){}}
-    syncPanel(p);if(!quiet)refreshDocks();else{['dockL','dockR'].forEach(i=>{const h=$(i);if(h)h.classList.toggle('has',!!h.querySelector('.fpanel.show'));});}
+    if(id!=='layers'&&dock.toolPanel===id)dock.toolPanel=null;
+    syncPanel(p);if(!quiet)dockSync();
   }
-  function togglePanel(id){const p=P[id];if(p&&p.open)closePanel(id);else openPanel(id);}
-  function toggleDock(id){
-    const p=P[id];if(!p)return;
-    if(p.el.classList.contains('docked')){
-      pref.dock[id]=null;p.el.classList.remove('docked');document.body.appendChild(p.el);
-      const sp=pref.pos[id]||defaultPos(id);p.el.dataset.x=sp[0];p.el.dataset.y=sp[1];applySize(p);clamp(p);
-    }else{
-      const r=p.el.getBoundingClientRect();const side=(r.left+r.width/2)<innerWidth/2?'L':'R';
-      pref.dock[id]=side;placeDock(p,side);
-    }
-    savePref();syncPanel(p);refreshDocks();
-  }
+  function togglePanel(id){if(dockVisible(id))closeDock();else openPanel(id);}
+  function closeDock(){dock.open=false;saveDockOpen();dockSync();}
+  function toggleDock(id){/* one dock now: nothing to float */}
   // ---- size: remembered per panel; docked panels size themselves, so the saved size is only applied while floating ----
   function applySize(p){
     const sz=pref.size[p.id];if(!sz||p.el.classList.contains('docked'))return;
@@ -22222,16 +22242,15 @@ SPFonts.init().then(()=>{txRefreshMissing();});
       onRail(t);
     });
   }
-  // Panel mode: 'strip' (default) = picking a tool leaves panels closed and shows a thin options strip; 'auto' = the panel opens as before.
-  function autoPanel(){try{return localStorage.getItem('sp-autoPanel')==='1';}catch(e){return false;}}
   function toolActive(t){const pb=t.proxy&&$(t.proxy);return !!(pb&&pb.classList.contains('active'));}
   function onRail(t){
     if(t.action){const ab=$(t.action);if(ab)ab.click();return;}
     if(t.proxy){
       const pb=$(t.proxy);
       if(!pb)return;
-      if(!toolActive(t)||!t.panel){pb.click();lastTool=t.id;if(t.panel&&autoPanel())openPanel(t.panel);}
-      else togglePanel(t.panel);
+      if(!toolActive(t)){pb.click();lastTool=t.id;}
+      else if(t.panel){if(dockVisible(t.panel))closeDock();else openPanel(t.panel);}
+      else{dock.tab='tool';dock.open=true;saveDockOpen();dockSync();}
     }else if(t.panel){
       lastTool=t.id;togglePanel(t.panel);
     }
@@ -22241,10 +22260,17 @@ SPFonts.init().then(()=>{txRefreshMissing();});
     TOOLS.forEach(t=>{
       if(t.sep)return;const b=btnFor[t.id];if(!b)return;
       b.classList.toggle('on',toolActive(t));
-      const pp=t.panel&&P[t.panel];
-      b.classList.toggle('open',!!(pp&&pp.open&&(!t.proxy||toolActive(t))));
+      b.classList.toggle('open',!!(t.panel&&dockVisible(t.panel)&&(!t.proxy||toolActive(t))));
       b.setAttribute('aria-pressed',toolActive(t)?'true':'false');
     });
+    if(dock.ready){
+      const at=(TOOLS.find(x=>!x.sep&&x.proxy&&toolActive(x))||{}).id||null;
+      if(at&&at!==dock.lastTool){
+        dock.lastTool=at;const t=TOOLS.find(x=>x.id===at);
+        if(t&&t.panel){openPanel(t.panel,{keepTab:true,keepClosed:true});}
+        else{Object.keys(P).forEach(k=>{if(k!=='layers'&&P[k].open)closePanel(k,true);});dock.toolPanel=null;dockSync();}
+      }
+    }
     // The Brush icon also stands for the current drawing tool family: none of Pen/Eraser/Smudge selected means plain brush when free-drawing.
   }
   // keep the rail in step with the real tool buttons (class changes only; cheap)
@@ -22256,54 +22282,8 @@ SPFonts.init().then(()=>{txRefreshMissing();});
   // selecting a stroke opens the Selection panel (the old sidebar showed it automatically)
   try{
     const ss=$('strokeSelectSection');
-    if(ss)new MutationObserver(()=>{const em=window.__spEditingMotif&&window.__spEditingMotif();if(em){if(P.selection&&P.selection.open)closePanel('selection');return;} if(P.boolean&&P.boolean.open)return; if(P.width&&P.width.open)return; if(P.contour&&P.contour.open)return; if(P.gradient&&P.gradient.open)return; if(P.adjust&&P.adjust.open)return; if(P.colour&&P.colour.open)return; /* Colour panel open: it edits the selection's Stroke and Fill, so keep it in front */ /* Shape builder open: leave the Selection panel shut so it can't push the Shape builder away */ /* inside Edit Motif the Stroke panel is the one to use; the Selection panel only piled up on top of it */if(ss.style.display!=='none'&&!(P.selection&&P.selection.open)&&autoPanel())openPanel('selection'); /* the section only shows while a stroke is selected in Edit mode / motif editing */}).observe(ss,{attributes:true,attributeFilter:['style']});
+    if(ss)new MutationObserver(()=>{const em=window.__spEditingMotif&&window.__spEditingMotif();if(em){if(P.selection&&P.selection.open)closePanel('selection');return;} if(P.boolean&&P.boolean.open)return; if(P.width&&P.width.open)return; if(P.contour&&P.contour.open)return; if(P.gradient&&P.gradient.open)return; if(P.adjust&&P.adjust.open)return; if(P.colour&&P.colour.open)return; /* Colour panel open: it edits the selection's Stroke and Fill, so keep it in front */ /* Shape builder open: leave the Selection panel shut so it can't push the Shape builder away */ /* inside Edit Motif the Stroke panel is the one to use; the Selection panel only piled up on top of it */if(ss.style.display!=='none'&&!(P.selection&&P.selection.open)&&false)openPanel('selection'); /* the section only shows while a stroke is selected in Edit mode / motif editing */}).observe(ss,{attributes:true,attributeFilter:['style']});
   }catch(e){}
-  // ---- Tool options strip (thin bar under the drawing toolbar; panels stay closed until asked for) ----
-  (function(){
-    const row=$('tbCanvas');if(!row)return;
-    const strip=document.createElement('div');strip.id='toolStrip';strip.setAttribute('role','toolbar');strip.setAttribute('aria-label','Tool options');
-    const nm=document.createElement('span');nm.className='ts-name';
-    const ctl=document.createElement('span');ctl.className='ts-ctl';
-    const info=document.createElement('span');info.className='ts-info';
-    const sp=document.createElement('span');sp.style.flex='1';
-    const opt=document.createElement('button');opt.type='button';opt.className='ts-btn';opt.textContent='⚙ Options';opt.setAttribute('aria-label','Open the full options panel');
-    const pin=document.createElement('button');pin.type='button';pin.className='ts-btn ts-pin';pin.textContent='📌';pin.setAttribute('aria-label','Keep this panel open');pin.title='Keep this panel open';
-    strip.append(nm,ctl,info,sp,opt,pin);row.after(strip);
-    const SPEC={brush:['brushOpacity','Opacity','%'],pen:['brushOpacity','Opacity','%'],eraser:['brushOpacity','Opacity','%'],blendbrush:['brushOpacity','Opacity','%'],text:['txSize','Size','']};
-    let cur=null,curKey='',slider=null,val=null;
-    const short=t=>(t.label||'').split(' (')[0];
-    function setMode(){document.body.classList.toggle('strip-on',!autoPanel());}
-    function build(t){
-      ctl.textContent='';slider=null;val=null;
-      const sp=SPEC[t&&t.id];const src=sp&&$(sp[0]);if(!src)return;
-      const l=document.createElement('label');l.textContent=sp[1]+' ';
-      slider=document.createElement('input');slider.type='range';slider.min=src.min;slider.max=src.max;slider.step=src.step||1;slider.setAttribute('aria-label',sp[1]);
-      val=document.createElement('span');val.className='ts-val';
-      slider.oninput=()=>{src.value=slider.value;src.dispatchEvent(new Event('input',{bubbles:true}));upd();};
-      l.appendChild(slider);ctl.append(l,val);
-    }
-    function upd(){
-      if(!slider)return;const sp=SPEC[cur.id],src=$(sp[0]);if(!src)return;
-      if(document.activeElement!==slider)slider.value=src.value;
-      val.textContent=cur.id==='text'?(($('txSizeNum')||{}).value||'')+' px':Math.round(src.value)+sp[2];
-    }
-    function sync(){
-      setMode();if(autoPanel())return;
-      const t=TOOLS.find(x=>!x.sep&&x.proxy&&toolActive(x))||null;
-      const key=t?t.id:'';
-      if(key!==curKey){curKey=key;cur=t;build(t);}
-      nm.textContent=t?short(t):'Choose a tool';
-      const hasP=!!(t&&t.panel);
-      opt.style.display=pin.style.display=hasP?'':'none';
-      if(hasP){const open=!!(P[t.panel]&&P[t.panel].open);opt.textContent=open?'✕ Hide options':'⚙ Options';pin.classList.toggle('on',!!pref.pin[t.panel]);pin.setAttribute('aria-pressed',pref.pin[t.panel]?'true':'false');}
-      if(t&&t.id==='select'){const st=window.__spSel&&window.__spSel.state();let x='Tap artwork to select it';if(st){if(st.multi){const q=st.multi.s,m=st.multi.p;x=[q?q+' stroke'+(q===1?'':'s'):'',m?m+' motif'+(m===1?'':'s'):''].filter(Boolean).join(' + ')+' selected';}else if(st.stroke)x='1 stroke / shape selected';else if(st.motif)x='1 motif selected';}info.textContent=x;}else info.textContent='';
-      upd();
-    }
-    opt.onclick=()=>{const t=cur;if(t&&t.panel){togglePanel(t.panel);setTimeout(sync,30);}};
-    pin.onclick=()=>{const t=cur;if(!t||!t.panel)return;pref.pin[t.panel]=!pref.pin[t.panel];savePref();if(pref.pin[t.panel]&&!(P[t.panel]&&P[t.panel].open))openPanel(t.panel);else if(P[t.panel])syncPanel(P[t.panel]);setTimeout(sync,30);};
-    window.__spPanelMode={auto:autoPanel,set:v=>{try{localStorage.setItem('sp-autoPanel',v?'1':'0');}catch(e){}curKey='~';sync();setTimeout(()=>{try{window.dispatchEvent(new Event('resize'));}catch(e){}},50);}};
-    setInterval(sync,300);sync();
-  })();
   // ---- reset + resize ----
   function resetPanels(){
     pref={pos:{},dock:{},pin:{}};savePref();
@@ -22322,7 +22302,14 @@ SPFonts.init().then(()=>{txRefreshMissing();});
   }catch(e){}
   buildRail();syncRail();syncSw();
   // pinned panels come back where they were
-  setTimeout(()=>{['colour','layers'].forEach(id=>{if(pref.pin[id])openPanel(id);});},400);
+  setTimeout(()=>{
+    dockEnsure();
+    openPanel('layers',{keepTab:true,keepClosed:true});
+    const at=TOOLS.find(x=>!x.sep&&x.proxy&&toolActive(x))||TOOLS.find(x=>x.id==='brush');
+    dock.lastTool=at.id;
+    if(at.panel)openPanel(at.panel,{keepTab:true,keepClosed:true});
+    dock.tab='tool';dock.ready=true;dockSync();
+  },400);
   window.__sketchpadPanels={open:openPanel,close:closePanel,toggle:togglePanel,reset:resetPanels,state:()=>({pref,open:Object.keys(P).filter(k=>P[k].open),docked:Object.keys(P).filter(k=>P[k].el.classList.contains('docked'))})};
 })();
 </script>
