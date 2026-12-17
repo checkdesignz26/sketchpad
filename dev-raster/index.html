@@ -20,7 +20,7 @@
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>TEST Custom toolbar + tabs</title>
+<title>TEST Panel groups</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pattern Sketch">
@@ -813,6 +813,27 @@ details.selsame{margin-top:8px}.sel-motif-only{display:contents}.selgrid .selmul
 .tbc-foot{padding:10px 14px;border-top:1px solid var(--line);display:flex;justify-content:flex-end}
 .drop-hint{position:fixed;z-index:79;display:none;align-items:center;justify-content:center;border:3px dashed var(--pink);border-radius:18px;background:rgba(160,120,220,.18);pointer-events:none;font-weight:900;color:var(--text);font-size:16px}
 .drop-hint span{background:var(--sideBg);padding:8px 14px;border-radius:12px}
+.fgroup{position:fixed;left:0;top:0;z-index:81;display:flex;flex-direction:column;background:var(--sideBg);border:1px solid var(--line);border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.28);overflow:hidden;max-width:calc(100vw - 12px)}
+.fgroup.dragging{box-shadow:0 18px 50px rgba(0,0,0,.4)}
+.fg-tabs{display:flex;align-items:stretch;gap:4px;padding:5px;flex:none;touch-action:none}
+.fgroup:not(.collapsed) .fg-tabs{border-bottom:1px solid var(--line)}
+.fg-grip{width:34px;min-height:44px;display:flex;align-items:center;justify-content:center;font-size:20px;opacity:.6;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.fg-tl{display:flex;flex-wrap:wrap;gap:4px;min-width:0;touch-action:none}
+.fg-tl::-webkit-scrollbar{display:none}
+.fg-fill{flex:1;min-width:14px;touch-action:none;cursor:grab}
+.fgroup.collapsed .fg-fill{flex:0 0 6px;min-width:6px}
+.fg-tab{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--btnBorder);background:var(--btnBg);color:var(--text);font-size:14px;font-weight:900;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none;position:relative;white-space:nowrap}
+.fg-tab.cur{border-color:var(--pink)}
+.fg-tab.on{background:var(--accentPurple);box-shadow:inset 0 0 0 2px var(--pink);padding-right:4px}
+.fg-tab.drag{z-index:5;opacity:.85;box-shadow:0 8px 20px rgba(0,0,0,.3)}
+.fg-x{width:30px;height:30px;border-radius:15px;border:0;background:transparent;color:inherit;font-size:18px;font-weight:900;cursor:pointer;opacity:.75}
+.fg-body{display:flex;flex-direction:column;min-height:0;position:relative}
+.fgroup.collapsed .fg-body,.fgroup.collapsed .fg-rz{display:none}
+.fg-rz{position:absolute;z-index:60;right:0;bottom:0;width:36px;height:36px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 55%,var(--line) 55%,var(--line) 62%,transparent 62%,transparent 72%,var(--line) 72%,var(--line) 79%,transparent 79%)}
+.fgroup .fpanel{z-index:0!important;position:static!important;transform:none!important;width:auto!important;height:auto!important;max-height:none!important;max-width:none;flex:1 1 0;min-height:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.fgroup .fpanel .fp-head,.fgroup .fpanel .fp-rz{display:none!important}
+.fgroup .fpanel.g-hide{display:none!important}
+.fgroup .fpanel .fp-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding-bottom:30px}
 </style>
 
 </head>
@@ -1768,7 +1789,7 @@ const canvas=document.getElementById('canvas'),mainCtx=canvas.getContext('2d'),w
 try{if(/[?&]suite\b/.test(location.search)||window.self!==window.top)document.documentElement.classList.add('in-suite');}catch(e){}
 if(window.navigator.standalone)document.documentElement.classList.add('is-standalone');
 const W=1800,H=1800,TILE=780,C=(W-TILE)/2;let TW=TILE,TH=TILE,CX=C,CY=C; // TILE = the tile's LONG side (always 780); TW x TH is the real repeat tile (rectangular cards), centred on the canvas
-const APP_V='v577-dev'; // keep in step with CACHE in sw.js
+const APP_V='v578-dev'; // keep in step with CACHE in sw.js
 let viewLocked=(function(){try{return localStorage.getItem('sp-viewLock')==='1';}catch(e){return false;}})(); // Lock view: finger pan / pinch no longer move the canvas
 let rotLocked=(function(){try{return localStorage.getItem('sp-rotLock')!=='0';}catch(e){return true;}})();
 let zoom=1,panX=0,panY=0,rot=0,showTiling=true,showGuides=sessionStorage.getItem('sp-showGuides')==='1',layout='grid',mode='draw';
@@ -21964,7 +21985,7 @@ SPFonts.init().then(()=>{txRefreshMissing();});
     const vv=window.visualViewport;const vh=vv?vv.height:innerHeight,vw=vv?vv.width:innerWidth;
     return {left:Math.max(0,r.left),top:Math.max(0,r.top),right:Math.min(vw,r.right),bottom:Math.min(vh,r.bottom)};}
   function clamp(p){
-    if(!p||p.el.classList.contains('docked')||!p.open)return;
+    if(!p||p.el.classList.contains('docked')||p.el.classList.contains('grouped')||!p.open)return;
     const R=wsRect(),m=6;
     p.el.style.maxHeight=Math.max(200,R.bottom-R.top-2*m)+'px';
     const w=p.el.offsetWidth,h=p.el.offsetHeight;
@@ -21988,7 +22009,7 @@ SPFonts.init().then(()=>{txRefreshMissing();});
     const p=P[id]={id,el,body:el.querySelector('.fp-body'),open:false,secs:[]};
     // Nothing touching a panel may reach the drawing surface.
     ['pointerdown','pointerup','touchstart','touchmove','mousedown','click','wheel'].forEach(ev=>el.addEventListener(ev,e=>{e.stopPropagation();},{passive:true}));
-    el.querySelector('.fp-x').onclick=()=>closePanel(id);
+    el.querySelector('.fp-x').onclick=()=>closePanel(id,false,true);
     el.querySelector('.fp-dock').onclick=()=>toggleDock(id);
     const pb=el.querySelector('.fp-pin');if(pb){pb.onclick=()=>{pref.pin[id]=!pref.pin[id];savePref();syncPanel(p);};}
     dragify(p);resizify(p);
@@ -22031,7 +22052,7 @@ SPFonts.init().then(()=>{txRefreshMissing();});
       const t=document.createElement('div');t.className='sd-tab'+(dock.active===id?' on':'');t.dataset.id=id;t.setAttribute('role','tab');t.setAttribute('aria-selected',dock.active===id?'true':'false');t.tabIndex=0;
       t.innerHTML='<span class="sd-ic">'+svg(def.icon)+'</span><span class="sd-nm"></span><button type="button" class="sd-close" aria-label="Close '+def.title+'" title="Close">×</button>';
       t.querySelector('.sd-nm').textContent=def.title;
-      t.querySelector('.sd-close').onclick=e=>{e.stopPropagation();closePanel(id);};
+      t.querySelector('.sd-close').onclick=e=>{e.stopPropagation();closePanel(id,false,true);};
       t.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();dock.active=id;saveDock();dockSync();}};
       tabDrag(t,id);
       dockList.appendChild(t);
@@ -22067,7 +22088,7 @@ SPFonts.init().then(()=>{txRefreshMissing();});
       t.addEventListener('pointermove',mv);t.addEventListener('pointerup',up);t.addEventListener('pointercancel',up);
     });
   }
-  function dockVisible(id){const q=P[id];return !!(q&&q.open&&(!pref.dock[id]||(dock.open&&dock.active===id)));}
+  function dockVisible(id){const q=P[id];if(!q||!q.open)return false;const g=gOf(id);if(g)return g.active===id&&!g.collapsed;return !pref.dock[id]||(dock.open&&dock.active===id);}
   function dockSync(quiet){
     dockEnsure();const host=$('dockR');if(!host)return;
     dock.tabs=dock.tabs.filter(id=>P[id]&&P[id].open);
@@ -22089,6 +22110,7 @@ SPFonts.init().then(()=>{txRefreshMissing();});
   }
   function refreshDocks(){dockSync();}
   function dockPanel(id){
+    if(gOf(id))gRemove(id,{keepOpen:true});
     const p=P[id];pref.dock[id]=1;
     if(p&&p.open){placeDock(p);if(!dock.tabs.includes(id))dock.tabs.push(id);dock.active=id;dock.open=true;}
     savePref();if(p)syncPanel(p);dockSync();
@@ -22105,8 +22127,9 @@ SPFonts.init().then(()=>{txRefreshMissing();});
   function openPanel(id,opts){
     const p=build(id);if(!p)return;
     opts=opts||{};
+    if(gOf(id)){const g=gOf(id);fill(p);gActivate(g,id,true);return;}
     // Only one unpinned FLOATING panel at a time; pinned ones and docked ones stay.
-    Object.keys(P).forEach(k=>{const q=P[k];if(k!==id&&q.open&&!pref.dock[k]&&!pref.pin[k]&&!PANELS[k].keep)closePanel(k,true);});
+    Object.keys(P).forEach(k=>{const q=P[k];if(!opts.additive&&k!==id&&q.open&&!pref.dock[k]&&!gOf(k)&&!pref.pin[k]&&!PANELS[k].keep)closePanel(k,true);});
     fill(p);
     p.open=true;p.el.classList.add('show');
     if(pref.dock[id]){
@@ -22115,7 +22138,8 @@ SPFonts.init().then(()=>{txRefreshMissing();});
       if(!opts.keepClosed)dock.open=true;
     }else{
       if(p.el.classList.contains('docked')){p.el.classList.remove('docked');document.body.appendChild(p.el);}
-      const sp=pref.pos[id]||defaultPos(id);
+      let sp=pref.pos[id]||defaultPos(id);
+      if(opts.additive&&!pref.pos[id]){const n=Object.keys(P).filter(k=>k!==id&&P[k].open&&!P[k].el.classList.contains('docked')&&!gOf(k)).length;sp=[sp[0]+30*n,sp[1]+30*n];}
       p.el.dataset.x=sp[0];p.el.dataset.y=sp[1];
       applySize(p);clamp(p);
     }
@@ -22126,18 +22150,23 @@ SPFonts.init().then(()=>{txRefreshMissing();});
     if(id==='width'){try{window.__wpPanel(true);}catch(e){console.warn(e);}}
     if(id==='mug'){try{window.__mugOnOpen&&window.__mugOnOpen();}catch(e){}}
   }
-  function closePanel(id,quiet){
+  function closePanel(id,quiet,user){
     const p=P[id];if(!p||!p.open)return;
+    if(gOf(id)){if(!user)return;gRemove(id,{close:true});return;}
     p.open=false;p.el.classList.remove('show');p.el.classList.remove('dock-hide');
     if(id==='width'){try{window.__wpPanel(false);}catch(e){}}
     if(id==='mug'){try{window.__mugOnClose&&window.__mugOnClose();}catch(e){}}
     syncPanel(p);dockSync(!!quiet);
   }
-  function togglePanel(id){if(dockVisible(id))closePanel(id);else openPanel(id);}
+  function togglePanel(id,opts){
+    const g=gOf(id);
+    if(g){if(g.active===id&&!g.collapsed)gCollapse(g,true);else{fill(P[id]);gActivate(g,id,true);}return;}
+    if(dockVisible(id))closePanel(id,false,true);else openPanel(id,opts);
+  }
   function toggleDock(id){if(pref.dock[id])undockPanel(id);else dockPanel(id);}
   // ---- size: remembered per panel; docked panels size themselves, so the saved size is only applied while floating ----
   function applySize(p){
-    const sz=pref.size[p.id];if(!sz||p.el.classList.contains('docked'))return;
+    const sz=pref.size[p.id];if(!sz||p.el.classList.contains('docked')||p.el.classList.contains('grouped'))return;
     p.el.style.width=sz[0]+'px';p.el.style.height=sz[1]+'px';
   }
   function resizify(p){
@@ -22162,26 +22191,196 @@ SPFonts.init().then(()=>{txRefreshMissing();});
     rz.addEventListener('pointerup',end);rz.addEventListener('pointercancel',end);rz.addEventListener('lostpointercapture',end);
   }
   // ---- dragging: only a transform changes while the finger moves, so it stays cheap ----
-  const isDockedPanel=id=>!!pref.dock[id];
+  // ===== Floating tab groups: drag a panel onto another to make one compact tabbed panel; independent of the dock =====
+  const groups=[];let gSeq=0;
+  const gOf=id=>groups.find(g=>g.panels.includes(id));
+  const gSave=()=>{try{localStorage.setItem('sp-groups-v1',JSON.stringify(groups.map(g=>({p:g.panels,a:g.active,c:g.collapsed,x:Math.round(g.x),y:Math.round(g.y),w:Math.round(g.w),h:Math.round(g.h)}))));}catch(e){}};
+  function gApply(g,doClamp){
+    const R=wsRect();
+    g.h=Math.max(140,Math.min(g.h,R.bottom-R.top-g.tabsEl.offsetHeight-14));
+    g.el.classList.toggle('collapsed',g.collapsed);
+    g.bodyEl.style.height=g.collapsed?'':g.h+'px';
+    g.el.style.width=g.collapsed?'auto':g.w+'px';
+    if(doClamp!==false){
+      const w=g.el.offsetWidth,h=g.el.offsetHeight;
+      g.x=Math.max(R.left+4,Math.min(g.x,R.right-w-4));g.y=Math.max(R.top+4,Math.min(g.y,R.bottom-Math.min(h,R.bottom-R.top)-4));
+    }
+    g.el.style.transform='translate3d('+Math.round(g.x)+'px,'+Math.round(g.y)+'px,0)';
+    g.panels.forEach(id=>{P[id].el.classList.toggle('g-hide',id!==g.active||g.collapsed);});
+    renderGTabs(g);gSave();
+    try{syncRail();}catch(e){}
+  }
+  function renderGTabs(g){
+    g.tl.textContent='';
+    g.panels.forEach(id=>{
+      const on=id===g.active&&!g.collapsed;
+      const t=document.createElement('div');t.className='fg-tab'+(id===g.active?' cur':'')+(on?' on':'');t.dataset.id=id;t.setAttribute('role','tab');t.setAttribute('aria-selected',on?'true':'false');
+      t.innerHTML='<span class="fg-nm"></span>'+(on?'<button type="button" class="fg-x" aria-label="Close" title="Close this panel">×</button>':'');
+      t.querySelector('.fg-nm').textContent=PANELS[id].title;
+      const x=t.querySelector('.fg-x');if(x)x.onclick=e=>{e.stopPropagation();closePanel(id,false,true);};
+      gTabPress(g,id,t);
+      g.tl.appendChild(t);
+    });
+  }
+  function gCollapse(g,v){g.collapsed=!!v;gApply(g);}
+  function gActivate(g,id,expand){
+    g.active=id;if(expand)g.collapsed=false;
+    g.el.style.zIndex=82;groups.forEach(o=>{if(o!==g)o.el.style.zIndex=81;});
+    gApply(g);
+    if(id==='selection'){try{window.__spSelCtx&&window.__spSelCtx();}catch(e){}}
+    if(id==='colour'){try{window.__colOnOpen&&window.__colOnOpen();}catch(e){}}
+  }
+  function gCreate(ids,o){
+    o=o||{};
+    const first=P[o.from||ids[0]];
+    const r=first?first.el.getBoundingClientRect():{left:80,top:80,width:300,height:420};
+    const g={id:++gSeq,panels:[],active:o.active||ids[0],collapsed:!!o.collapsed,x:o.x!=null?o.x:r.left,y:o.y!=null?o.y:r.top,w:o.w||Math.max(280,Math.round(r.width)),h:o.h||Math.max(220,Math.round(r.height-56))};
+    const el=document.createElement('div');el.className='fgroup';el.setAttribute('role','group');el.setAttribute('aria-label','Panel group');
+    el.innerHTML='<div class="fg-tabs"><span class="fg-grip" title="Drag to move the group">⠿</span><div class="fg-tl" role="tablist"></div><span class="fg-fill" title="Drag to move the group"></span></div><div class="fg-body"></div><div class="fg-rz" title="Drag to resize"></div>';
+    document.body.appendChild(el);
+    g.el=el;g.tabsEl=el.querySelector('.fg-tabs');g.tl=el.querySelector('.fg-tl');g.bodyEl=el.querySelector('.fg-body');
+    ['pointerdown','pointerup','touchstart','touchmove','mousedown','click','wheel'].forEach(ev=>el.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
+    groups.push(g);
+    ids.forEach(id=>gJoin(g,id));
+    gMoveify(g);gResizify(g);
+    gActivate(g,g.active,!o.collapsed);
+    return g;
+  }
+  function gJoin(g,id){
+    const p=build(id);if(!p)return;
+    if(pref.dock[id]){try{undockPanel(id);}catch(e){}}
+    const old=gOf(id);if(old&&old!==g)gRemove(id,{keepOpen:true,silent:true});
+    fill(p);
+    p.open=true;p.el.classList.add('show','grouped');p.el.classList.remove('docked');p.el.style.transform='';
+    g.bodyEl.appendChild(p.el);
+    if(!g.panels.includes(id))g.panels.push(id);
+    try{syncPanel(p);}catch(e){}
+  }
+  function gAdd(g,id){gJoin(g,id);gActivate(g,id,true);}
+  function gDestroy(g){const i=groups.indexOf(g);if(i>=0)groups.splice(i,1);g.el.remove();gSave();}
+  // take a panel out of its group: it floats on its own (or is closed)
+  function gRemove(id,o){
+    o=o||{};const g=gOf(id);if(!g)return;const p=P[id];
+    g.panels=g.panels.filter(x=>x!==id);
+    p.el.classList.remove('grouped','g-hide');
+    document.body.appendChild(p.el);
+    if(o.close){p.open=false;p.el.classList.remove('show');
+      if(id==='width'){try{window.__wpPanel(false);}catch(e){}}
+      if(id==='mug'){try{window.__mugOnClose&&window.__mugOnClose();}catch(e){}}}
+    else{
+      const pos=o.pos||[g.x,g.y+30];
+      p.el.dataset.x=pos[0];p.el.dataset.y=pos[1];pref.pos[id]=[Math.round(pos[0]),Math.round(pos[1])];savePref();
+      applySize(p);clamp(p);
+    }
+    try{syncPanel(p);}catch(e){}
+    if(g.panels.length<2){
+      // a group of one is just a panel again
+      const rest=g.panels[0];
+      if(rest){const q=P[rest];q.el.classList.remove('grouped','g-hide');document.body.appendChild(q.el);q.el.dataset.x=g.x;q.el.dataset.y=g.y;pref.pos[rest]=[Math.round(g.x),Math.round(g.y)];savePref();g.panels=[];applySize(q);clamp(q);try{syncPanel(q);}catch(e){}}
+      gDestroy(g);
+    }else{if(g.active===id)g.active=g.panels[0];if(!o.silent)gApply(g);}
+    try{syncRail();}catch(e){}
+  }
+  // tap a tab: open it / collapse if already showing; drag to reorder; drag away to detach, or onto another panel/group/dock
+  function gTabPress(g,id,t){
+    t.addEventListener('contextmenu',e=>e.preventDefault());
+    t.addEventListener('pointerdown',e=>{
+      if(e.target.closest('.fg-x'))return;
+      const x0=e.clientX,y0=e.clientY;let drag=false,away=false;const gx=e.clientX-t.getBoundingClientRect().left;
+      const mv=ev=>{
+        if(!drag&&Math.hypot(ev.clientX-x0,ev.clientY-y0)>10){drag=true;t.classList.add('drag');}
+        if(!drag)return;
+        const sr=g.tabsEl.getBoundingClientRect();
+        away=ev.clientY<sr.top-26||ev.clientY>sr.bottom+26||ev.clientX<sr.left-40||ev.clientX>sr.right+40;
+        if(!away){
+          for(const sb of [...g.tl.querySelectorAll('.fg-tab')]){if(sb===t)continue;const r=sb.getBoundingClientRect();if(ev.clientX>r.left&&ev.clientX<r.right){const after=!!(sb.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_PRECEDING);g.tl.insertBefore(t,after?sb.nextSibling:sb);break;}}
+          t.style.transform='';const nl=t.getBoundingClientRect().left;t.style.transform='translate('+(ev.clientX-gx-nl)+'px,0)';dropHint(null);
+        }else{
+          t.style.transform='translate('+(ev.clientX-x0)+'px,'+(ev.clientY-y0)+'px)';
+          dropHint(dropTarget(P[id],ev.clientX,ev.clientY,g));
+        }
+      };
+      const up=ev=>{
+        document.removeEventListener('pointermove',mv,true);document.removeEventListener('pointerup',up,true);document.removeEventListener('pointercancel',up,true);
+        t.classList.remove('drag');t.style.transform='';dropHint(null);
+        if(!drag){
+          if(g.active===id&&!g.collapsed)gCollapse(g,true);else gActivate(g,id,true);
+          return;
+        }
+        if(ev.type==='pointercancel'||!away){g.panels=[...g.tl.querySelectorAll('.fg-tab')].map(x=>x.dataset.id);gApply(g);return;}
+        const tgt=dropTarget(P[id],ev.clientX,ev.clientY,g);
+        gRemove(id,{keepOpen:true,pos:[Math.max(8,ev.clientX-120),Math.max(8,ev.clientY-20)]});
+        if(tgt)applyDrop(id,tgt);
+      };
+      document.addEventListener('pointermove',mv,true);document.addEventListener('pointerup',up,true);document.addEventListener('pointercancel',up,true);
+    });
+  }
+  // move the whole group by its grip or the empty part of the tab strip (finger or Apple Pencil)
+  function gMoveify(g){
+    g.tabsEl.addEventListener('pointerdown',e=>{
+      if(!e.target.closest('.fg-grip,.fg-fill'))return;
+      e.preventDefault();
+      const sx=e.clientX,sy=e.clientY,x0=g.x,y0=g.y;g.el.classList.add('dragging');
+      const mv=ev=>{g.x=x0+ev.clientX-sx;g.y=y0+ev.clientY-sy;gApply(g,true);
+        const t=dropTarget(P[g.panels[0]],ev.clientX,ev.clientY,g);dropHint(t&&t.group?t:null);};
+      const up=ev=>{
+        document.removeEventListener('pointermove',mv,true);document.removeEventListener('pointerup',up,true);document.removeEventListener('pointercancel',up,true);
+        g.el.classList.remove('dragging');dropHint(null);
+        if(ev.type==='pointerup'){
+          const tgt=dropTarget(P[g.panels[0]],ev.clientX,ev.clientY,g);
+          if(tgt&&tgt.group){const ids=[...g.panels],act=g.active;ids.forEach(id=>gJoin(tgt.group,id));gActivate(tgt.group,act,true);gDestroy(g);return;}
+        }
+        gSave();
+      };
+      document.addEventListener('pointermove',mv,true);document.addEventListener('pointerup',up,true);document.addEventListener('pointercancel',up,true);
+    });
+  }
+  function gResizify(g){
+    const rz=g.el.querySelector('.fg-rz');
+    rz.addEventListener('pointerdown',e=>{
+      e.preventDefault();const sx=e.clientX,sy=e.clientY,w0=g.w,h0=g.h;const R=wsRect();
+      const mv=ev=>{g.w=Math.max(240,Math.min(w0+ev.clientX-sx,R.right-g.x-4));g.h=Math.max(140,Math.min(h0+ev.clientY-sy,R.bottom-g.y-70));gApply(g,false);};
+      const up=()=>{document.removeEventListener('pointermove',mv,true);document.removeEventListener('pointerup',up,true);document.removeEventListener('pointercancel',up,true);gSave();};
+      document.addEventListener('pointermove',mv,true);document.addEventListener('pointerup',up,true);document.addEventListener('pointercancel',up,true);
+    });
+  }
+  function gRestore(){
+    let a=[];try{a=JSON.parse(localStorage.getItem('sp-groups-v1')||'[]')||[];}catch(e){}
+    a.forEach(o=>{const ids=(o.p||[]).filter(id=>PANELS[id]&&!gOf(id));if(ids.length<2)return;
+      gCreate(ids,{active:o.a&&ids.includes(o.a)?o.a:ids[0],collapsed:!!o.c,x:o.x,y:o.y,w:o.w,h:o.h,from:ids[0]});});
+  }
+  window.addEventListener('resize',()=>groups.forEach(g=>gApply(g,true)));
   let dropEl=null;
   function dropHint(t){
     if(!t){if(dropEl)dropEl.style.display='none';return;}
-    if(!dropEl){dropEl=document.createElement('div');dropEl.className='drop-hint';dropEl.innerHTML='<span>Drop to add as a tab</span>';document.body.appendChild(dropEl);}
+    if(!dropEl){dropEl=document.createElement('div');dropEl.className='drop-hint';dropEl.innerHTML='<span></span>';document.body.appendChild(dropEl);}
+    dropEl.firstChild.textContent=t.label;
     const r=t.rect;dropEl.style.cssText='display:flex;left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px';
   }
-  // where would a dragged floating panel land as a tab? over the dock, the right edge, or another panel's title bar
-  function dropTarget(p,x,y){
+  // where would a dragged panel land? onto another panel's title bar or a group's tab strip (group them), or the dock (optional)
+  function dropTarget(p,x,y,exceptG){
     const inR=(r,pad)=>x>=r.left-pad&&x<=r.right+pad&&y>=r.top-pad&&y<=r.bottom+pad;
-    const d=$('dockR');
-    if(d&&d.classList.contains('has')){const r=d.getBoundingClientRect();if(inR(r,0))return {rect:r};}
-    for(const k of Object.keys(P)){
-      if(k===p.id)continue;const q=P[k];if(!q.open||q.el.classList.contains('docked'))continue;
-      const h=q.el.querySelector('.fp-head');if(!h)continue;const r=h.getBoundingClientRect();
-      if(inR(r,6)){const full=q.el.getBoundingClientRect();return {rect:full,other:k};}
+    for(const g of groups){
+      if(g===exceptG)continue;
+      if(inR(g.tabsEl.getBoundingClientRect(),10))return {rect:g.el.getBoundingClientRect(),group:g,label:'Drop to add as a tab'};
     }
+    for(const k of Object.keys(P)){
+      if(k===p.id)continue;const q=P[k];if(!q.open||q.el.classList.contains('docked')||q.el.classList.contains('grouped'))continue;
+      const h=q.el.querySelector('.fp-head');if(!h)continue;
+      if(inR(h.getBoundingClientRect(),10))return {rect:q.el.getBoundingClientRect(),other:k,label:'Drop to group as tabs'};
+    }
+    const d=$('dockR');
+    if(d&&d.classList.contains('has')){const r=d.getBoundingClientRect();if(inR(r,0))return {rect:r,dock:true,label:'Drop to dock'};}
     const R=wsRect();
-    if((!d||!d.classList.contains('has'))&&x>R.right-90)return {rect:{left:R.right-300,top:R.top,width:300,height:R.bottom-R.top}};
+    if((!d||!d.classList.contains('has'))&&x>R.right-70)return {rect:{left:R.right-300,top:R.top,width:300,height:R.bottom-R.top},dock:true,label:'Drop to dock at the edge'};
     return null;
+  }
+  function applyDrop(id,tgt){
+    if(!tgt)return false;
+    if(tgt.group){gAdd(tgt.group,id);return true;}
+    if(tgt.other){gCreate([tgt.other,id],{from:tgt.other,active:id});return true;}
+    if(tgt.dock){dockPanel(id);dock.active=id;dock.open=true;dockSync();return true;}
+    return false;
   }
   function dragify(p){
     const head=p.el.querySelector('.fp-head');let st=null;
@@ -22205,12 +22404,7 @@ SPFonts.init().then(()=>{txRefreshMissing();});
       const tgt=(e&&e.type==='pointerup')?dropTarget(p,e.clientX,e.clientY):null;
       st=null;p.el.classList.remove('dragging');dropHint(null);
       pref.pos[p.id]=[Math.round(parseFloat(p.el.dataset.x)),Math.round(parseFloat(p.el.dataset.y))];savePref();
-      if(tgt){
-        // let go over the dock, or over another floating panel's title bar: they join as tabs
-        if(tgt.other&&!isDockedPanel(tgt.other))dockPanel(tgt.other);
-        dockPanel(p.id);
-        dock.active=p.id;dock.open=true;dockSync();
-      }
+      if(tgt)applyDrop(p.id,tgt);
     };
     head.addEventListener('pointerup',end);head.addEventListener('pointercancel',end);head.addEventListener('lostpointercapture',end);
   }
@@ -22448,7 +22642,7 @@ SPFonts.init().then(()=>{txRefreshMissing();});
       if(!toolActive(t)||!t.panel){pb.click();lastTool=t.id;if(t.panel)openPanel(t.panel);}
       else togglePanel(t.panel);
     }else if(t.panel){
-      lastTool=t.id;togglePanel(t.panel);
+      lastTool=t.id;togglePanel(t.panel,{additive:true});
     }
     setTimeout(syncRail,30);
   }
@@ -22498,6 +22692,7 @@ SPFonts.init().then(()=>{txRefreshMissing();});
     order.forEach(id=>openPanel(id,{keepActive:true,keepClosed:true,quiet:true}));
     if(act&&order.includes(act))dock.active=act;
     dockSync();
+    try{gRestore();}catch(e){console.warn(e);}
   },400);
   window.__sketchpadPanels={open:openPanel,close:closePanel,toggle:togglePanel,reset:resetPanels,state:()=>({pref,open:Object.keys(P).filter(k=>P[k].open),docked:Object.keys(P).filter(k=>P[k].el.classList.contains('docked'))})};
 })();
