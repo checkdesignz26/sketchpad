@@ -20,7 +20,7 @@
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>TEST Projects screen</title>
+<title>TEST Tool options strip</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pattern Sketch">
@@ -763,6 +763,16 @@ details.selsame{margin-top:8px}.sel-motif-only{display:contents}.selgrid .selmul
 .tb-icon,#tbMoreMain{min-width:48px;width:48px;height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center}
 .tb-icon .tb-ico,#tbMoreMain .tb-ico{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .tb-icon:disabled{opacity:.4}
+
+#toolStrip{display:none;align-items:center;gap:12px;min-height:44px;padding:2px 12px;font-size:13px;font-weight:700;border-top:1px solid var(--line);background:var(--toolbarBg,var(--panel));overflow-x:auto;white-space:nowrap}
+body.strip-on #toolStrip{display:flex}
+#toolStrip .ts-name{font-weight:900}
+#toolStrip .ts-ctl label{display:inline-flex;align-items:center;gap:8px}
+#toolStrip input[type=range]{width:170px;accent-color:var(--pink)}
+#toolStrip .ts-val{min-width:44px;opacity:.8}
+#toolStrip .ts-info{opacity:.8;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+#toolStrip .ts-btn{min-height:36px;padding:4px 12px;border-radius:10px;border:1px solid var(--btnBorder);background:var(--btnBg);color:var(--text);font:inherit;font-weight:800;cursor:pointer}
+#toolStrip .ts-btn.on{background:var(--accentPurple);box-shadow:inset 0 0 0 2px var(--pink)}
 </style>
 
 </head>
@@ -1717,7 +1727,7 @@ const canvas=document.getElementById('canvas'),mainCtx=canvas.getContext('2d'),w
 try{if(/[?&]suite\b/.test(location.search)||window.self!==window.top)document.documentElement.classList.add('in-suite');}catch(e){}
 if(window.navigator.standalone)document.documentElement.classList.add('is-standalone');
 const W=1800,H=1800,TILE=780,C=(W-TILE)/2;let TW=TILE,TH=TILE,CX=C,CY=C; // TILE = the tile's LONG side (always 780); TW x TH is the real repeat tile (rectangular cards), centred on the canvas
-const APP_V='v568-dev'; // keep in step with CACHE in sw.js
+const APP_V='v571-dev'; // keep in step with CACHE in sw.js
 let viewLocked=(function(){try{return localStorage.getItem('sp-viewLock')==='1';}catch(e){return false;}})(); // Lock view: finger pan / pinch no longer move the canvas
 let rotLocked=(function(){try{return localStorage.getItem('sp-rotLock')!=='0';}catch(e){return true;}})();
 let zoom=1,panX=0,panY=0,rot=0,showTiling=true,showGuides=sessionStorage.getItem('sp-showGuides')==='1',layout='grid',mode='draw';
@@ -18027,6 +18037,7 @@ function tbSettingsItems(btn){
     {label:'Hold to snap shapes',sw:!!holdSnap,keep:true,help:'Pause the pencil at the end of a drawing and it turns into a clean ellipse, square or line. Turn off to keep leaf-like freehand shapes.',run:()=>{holdSnap=!holdSnap;try{localStorage.setItem('sp-holdSnap',holdSnap?'1':'0');}catch(e){}setStatus(holdSnap?'✨ Hold to snap shapes is on: pausing the pencil at the end of a drawing makes a clean shape.':'✨ Hold to snap shapes is off: your freehand shapes stay as you drew them.');}},
     {label:'Auto-straighten long lines',sw:!!autoStraight,keep:true,help:'A long, nearly straight line snaps to a clean horizontal or vertical line. Undo removes it.',run:()=>{autoStraight=!autoStraight;try{localStorage.setItem('sp-autoStraight',autoStraight?'1':'0');}catch(e){}setStatus(autoStraight?'📏 Auto-straighten is on: long, nearly straight lines snap to horizontal or vertical.':'📏 Auto-straighten is off.');}},
     {label:'Stay in Draw',sw:!!drawLock,keep:true,help:'Stops accidental Edit: the app will not jump into Edit by itself, and the Edit button needs two taps.',run:()=>{drawLock=!drawLock;try{localStorage.setItem('sp-drawLock',drawLock?'1':'0');}catch(e){}if(drawLock&&mode==='edit'){$('drawModeBtn').click();}setStatus(drawLock?'🔒 Stay in Draw is on. The app will not jump into Edit by itself, and the Edit button needs two taps.':'🔓 Stay in Draw is off.');}},
+    {label:'Open panel when I pick a tool',sw:!!(window.__spPanelMode&&window.__spPanelMode.auto()),keep:true,help:'Off (recommended): picking a tool leaves the canvas clear and shows a thin options strip under the toolbar. Tap Options there, or a panel icon on the left, to open the full panel. On: the full panel opens straight away, as it used to.',run:()=>{const m=window.__spPanelMode;if(m)m.set(!m.auto());}},
     {sep:1},{head:'Appearance'},
     {seg:[['light','☀️ Signature Light'],['dark','🌙 Signature Dark'],['studiolight','☀️ Studio Light'],['studio','🌙 Studio Dark']].map(([k,l])=>({label:(themeNow()===k?'✓ ':'')+l,on:themeNow()===k,keep:true,run:()=>themeApply(k)})),grid:true},
     {sep:1},{head:'About'},
@@ -22197,13 +22208,15 @@ SPFonts.init().then(()=>{txRefreshMissing();});
       onRail(t);
     });
   }
+  // Panel mode: 'strip' (default) = picking a tool leaves panels closed and shows a thin options strip; 'auto' = the panel opens as before.
+  function autoPanel(){try{return localStorage.getItem('sp-autoPanel')==='1';}catch(e){return false;}}
   function toolActive(t){const pb=t.proxy&&$(t.proxy);return !!(pb&&pb.classList.contains('active'));}
   function onRail(t){
     if(t.action){const ab=$(t.action);if(ab)ab.click();return;}
     if(t.proxy){
       const pb=$(t.proxy);
       if(!pb)return;
-      if(!toolActive(t)||!t.panel){pb.click();lastTool=t.id;if(t.panel)openPanel(t.panel);}
+      if(!toolActive(t)||!t.panel){pb.click();lastTool=t.id;if(t.panel&&autoPanel())openPanel(t.panel);}
       else togglePanel(t.panel);
     }else if(t.panel){
       lastTool=t.id;togglePanel(t.panel);
@@ -22229,8 +22242,54 @@ SPFonts.init().then(()=>{txRefreshMissing();});
   // selecting a stroke opens the Selection panel (the old sidebar showed it automatically)
   try{
     const ss=$('strokeSelectSection');
-    if(ss)new MutationObserver(()=>{const em=window.__spEditingMotif&&window.__spEditingMotif();if(em){if(P.selection&&P.selection.open)closePanel('selection');return;} if(P.boolean&&P.boolean.open)return; if(P.width&&P.width.open)return; if(P.contour&&P.contour.open)return; if(P.gradient&&P.gradient.open)return; if(P.adjust&&P.adjust.open)return; if(P.colour&&P.colour.open)return; /* Colour panel open: it edits the selection's Stroke and Fill, so keep it in front */ /* Shape builder open: leave the Selection panel shut so it can't push the Shape builder away */ /* inside Edit Motif the Stroke panel is the one to use; the Selection panel only piled up on top of it */if(ss.style.display!=='none'&&!(P.selection&&P.selection.open))openPanel('selection'); /* the section only shows while a stroke is selected in Edit mode / motif editing */}).observe(ss,{attributes:true,attributeFilter:['style']});
+    if(ss)new MutationObserver(()=>{const em=window.__spEditingMotif&&window.__spEditingMotif();if(em){if(P.selection&&P.selection.open)closePanel('selection');return;} if(P.boolean&&P.boolean.open)return; if(P.width&&P.width.open)return; if(P.contour&&P.contour.open)return; if(P.gradient&&P.gradient.open)return; if(P.adjust&&P.adjust.open)return; if(P.colour&&P.colour.open)return; /* Colour panel open: it edits the selection's Stroke and Fill, so keep it in front */ /* Shape builder open: leave the Selection panel shut so it can't push the Shape builder away */ /* inside Edit Motif the Stroke panel is the one to use; the Selection panel only piled up on top of it */if(ss.style.display!=='none'&&!(P.selection&&P.selection.open)&&autoPanel())openPanel('selection'); /* the section only shows while a stroke is selected in Edit mode / motif editing */}).observe(ss,{attributes:true,attributeFilter:['style']});
   }catch(e){}
+  // ---- Tool options strip (thin bar under the drawing toolbar; panels stay closed until asked for) ----
+  (function(){
+    const row=$('tbCanvas');if(!row)return;
+    const strip=document.createElement('div');strip.id='toolStrip';strip.setAttribute('role','toolbar');strip.setAttribute('aria-label','Tool options');
+    const nm=document.createElement('span');nm.className='ts-name';
+    const ctl=document.createElement('span');ctl.className='ts-ctl';
+    const info=document.createElement('span');info.className='ts-info';
+    const sp=document.createElement('span');sp.style.flex='1';
+    const opt=document.createElement('button');opt.type='button';opt.className='ts-btn';opt.textContent='⚙ Options';opt.setAttribute('aria-label','Open the full options panel');
+    const pin=document.createElement('button');pin.type='button';pin.className='ts-btn ts-pin';pin.textContent='📌';pin.setAttribute('aria-label','Keep this panel open');pin.title='Keep this panel open';
+    strip.append(nm,ctl,info,sp,opt,pin);row.after(strip);
+    const SPEC={brush:['brushOpacity','Opacity','%'],pen:['brushOpacity','Opacity','%'],eraser:['brushOpacity','Opacity','%'],blendbrush:['brushOpacity','Opacity','%'],text:['txSize','Size','']};
+    let cur=null,curKey='',slider=null,val=null;
+    const short=t=>(t.label||'').split(' (')[0];
+    function setMode(){document.body.classList.toggle('strip-on',!autoPanel());}
+    function build(t){
+      ctl.textContent='';slider=null;val=null;
+      const sp=SPEC[t&&t.id];const src=sp&&$(sp[0]);if(!src)return;
+      const l=document.createElement('label');l.textContent=sp[1]+' ';
+      slider=document.createElement('input');slider.type='range';slider.min=src.min;slider.max=src.max;slider.step=src.step||1;slider.setAttribute('aria-label',sp[1]);
+      val=document.createElement('span');val.className='ts-val';
+      slider.oninput=()=>{src.value=slider.value;src.dispatchEvent(new Event('input',{bubbles:true}));upd();};
+      l.appendChild(slider);ctl.append(l,val);
+    }
+    function upd(){
+      if(!slider)return;const sp=SPEC[cur.id],src=$(sp[0]);if(!src)return;
+      if(document.activeElement!==slider)slider.value=src.value;
+      val.textContent=cur.id==='text'?(($('txSizeNum')||{}).value||'')+' px':Math.round(src.value)+sp[2];
+    }
+    function sync(){
+      setMode();if(autoPanel())return;
+      const t=TOOLS.find(x=>!x.sep&&x.proxy&&toolActive(x))||null;
+      const key=t?t.id:'';
+      if(key!==curKey){curKey=key;cur=t;build(t);}
+      nm.textContent=t?short(t):'Choose a tool';
+      const hasP=!!(t&&t.panel);
+      opt.style.display=pin.style.display=hasP?'':'none';
+      if(hasP){const open=!!(P[t.panel]&&P[t.panel].open);opt.textContent=open?'✕ Hide options':'⚙ Options';pin.classList.toggle('on',!!pref.pin[t.panel]);pin.setAttribute('aria-pressed',pref.pin[t.panel]?'true':'false');}
+      if(t&&t.id==='select'){const st=window.__spSel&&window.__spSel.state();let x='Tap artwork to select it';if(st){if(st.multi){const q=st.multi.s,m=st.multi.p;x=[q?q+' stroke'+(q===1?'':'s'):'',m?m+' motif'+(m===1?'':'s'):''].filter(Boolean).join(' + ')+' selected';}else if(st.stroke)x='1 stroke / shape selected';else if(st.motif)x='1 motif selected';}info.textContent=x;}else info.textContent='';
+      upd();
+    }
+    opt.onclick=()=>{const t=cur;if(t&&t.panel){togglePanel(t.panel);setTimeout(sync,30);}};
+    pin.onclick=()=>{const t=cur;if(!t||!t.panel)return;pref.pin[t.panel]=!pref.pin[t.panel];savePref();if(pref.pin[t.panel]&&!(P[t.panel]&&P[t.panel].open))openPanel(t.panel);else if(P[t.panel])syncPanel(P[t.panel]);setTimeout(sync,30);};
+    window.__spPanelMode={auto:autoPanel,set:v=>{try{localStorage.setItem('sp-autoPanel',v?'1':'0');}catch(e){}curKey='~';sync();setTimeout(()=>{try{window.dispatchEvent(new Event('resize'));}catch(e){}},50);}};
+    setInterval(sync,300);sync();
+  })();
   // ---- reset + resize ----
   function resetPanels(){
     pref={pos:{},dock:{},pin:{}};savePref();
