@@ -1131,7 +1131,10 @@ details.selsame{margin-top:8px}.sel-motif-only{display:contents}.selgrid .selmul
       <div class="slider-row" style="grid-template-columns:64px 1fr;align-items:start;"><label>Logo</label><div><div class="row" style="gap:6px;align-items:center;"><div id="authorPicPrev" style="width:44px;height:44px;border:1px solid var(--btnBorder);border-radius:8px;background:#fff center/contain no-repeat;flex:none;"></div><label class="btn mini" style="cursor:pointer;">Choose logo…<input id="authorPicFile" type="file" accept="image/*" style="display:none"></label><button id="authorPicClear" class="btn mini" type="button">Clear</button></div><div class="hint" style="margin-top:4px;">Shown as the author picture in Procreate (square works best, transparent background).</div></div></div>
       <div class="slider-row" style="grid-template-columns:64px 1fr;align-items:start;"><label>Signature</label><div><div class="row" style="gap:6px;align-items:center;"><div id="authorSigPrev" style="width:88px;height:30px;border:1px solid var(--btnBorder);border-radius:8px;background:#fff center/contain no-repeat;flex:none;"></div><label class="btn mini" style="cursor:pointer;">Choose signature…<input id="authorSigFile" type="file" accept="image/*" style="display:none"></label><button id="authorSigClear" class="btn mini" type="button">Clear</button></div><div class="hint" style="margin-top:4px;">Shown as the signature in Procreate (wide picture, e.g. your handwriting).</div></div></div>
       <div id="brushSetList"></div><div id="brushSetEmpty" class="hint">Capture a motif first (✂️ Capture) and it will appear here.</div>
-      <button id="brushSetBtn" class="btn mini active" style="width:100%;margin-top:6px;min-height:40px;">⬇️ Procreate brush set (.brushset)</button>
+      <button id="psSaveBtn" class="btn mini active" style="width:100%;margin-top:6px;min-height:44px;" title="Save the whole collection, with its editable data, as a .psbrushset file you can keep, back up or open on another device">💾 Save Brush Set (.psbrushset)</button>
+      <button id="psImportBtn" class="btn mini" style="width:100%;margin-top:6px;min-height:44px;" title="Bring back a .psbrushset saved from Pattern Sketch (web, Home Screen or iPad app)">📂 Import Brush Set…</button>
+      <input id="psImportInput" type="file" style="display:none">
+      <button id="brushSetBtn" class="btn mini" style="width:100%;margin-top:6px;min-height:44px;">⬇️ Export to Procreate (.brushset)</button>
       <button id="brushFilesBtn" class="btn mini" style="width:100%;margin-top:6px;min-height:40px;">⬇️ Separate .brush files (.zip)</button>
       <button id="brushPngPackBtn" class="btn mini" style="width:100%;margin-top:6px;min-height:40px;">⬇️ PNG pack (.zip)</button>
       <div class="hint">Open the .brushset in Procreate and try the brushes before you sell them.</div>
@@ -1808,7 +1811,7 @@ const canvas=document.getElementById('canvas'),mainCtx=canvas.getContext('2d'),w
 try{if(/[?&]suite\b/.test(location.search)||window.self!==window.top)document.documentElement.classList.add('in-suite');}catch(e){}
 if(window.navigator.standalone)document.documentElement.classList.add('is-standalone');
 const W=1800,H=1800,TILE=780,C=(W-TILE)/2;let TW=TILE,TH=TILE,CX=C,CY=C; // TILE = the tile's LONG side (always 780); TW x TH is the real repeat tile (rectangular cards), centred on the canvas
-const APP_V='v582-dev'; // keep in step with CACHE in sw.js
+const APP_V='v583-dev'; // keep in step with CACHE in sw.js
 let viewLocked=(function(){try{return localStorage.getItem('sp-viewLock')==='1';}catch(e){return false;}})(); // Lock view: finger pan / pinch no longer move the canvas
 let rotLocked=(function(){try{return localStorage.getItem('sp-rotLock')!=='0';}catch(e){return true;}})();
 let zoom=1,panX=0,panY=0,rot=0,showTiling=true,showGuides=sessionStorage.getItem('sp-showGuides')==='1',layout='grid',mode='draw';
@@ -16007,6 +16010,173 @@ async function runBrushSetExport(kind){
 $('brushSetBtn').onclick=()=>runBrushSetExport('brushset');
 $('brushFilesBtn').onclick=()=>runBrushSetExport('brushes');
 $('brushPngPackBtn').onclick=()=>runBrushSetExport('png');
+// ---- Pattern Sketch brush set file (.psbrushset): save a whole stamp collection with everything needed to keep editing it, and bring it back on any device ----
+// A .psbrushset is an ordinary zip (same writer as the other exports):  manifest.json  +  stamps/NNN.png (the ORIGINAL artwork, transparency intact)
+// + stamps/NNN.source.json (the editable strokes/layers of a ✂️ captured stamp, when it has them) + thumbs/NNN.png + branding/*.png.
+// Every file's size and CRC is in the manifest and checked BEFORE anything in the app is touched. `version` lets future versions read old files (and refuse newer ones politely).
+const PSBS_FORMAT='pattern-sketch-brushset',PSBS_VERSION=1,PSBS_MAX_STAMPS=600;
+const psYield=()=>new Promise(r=>setTimeout(r,0));
+function psSig(u){
+  if(u.length>8&&u[0]===0x89&&u[1]===0x50&&u[2]===0x4E&&u[3]===0x47)return 'image/png';
+  if(u.length>3&&u[0]===0xFF&&u[1]===0xD8&&u[2]===0xFF)return 'image/jpeg';
+  if(u.length>12&&u[0]===0x52&&u[1]===0x49&&u[2]===0x46&&u[3]===0x46&&u[8]===0x57&&u[9]===0x45&&u[10]===0x42&&u[11]===0x50)return 'image/webp';
+  return '';
+}
+function psPngDims(u){if(psSig(u)!=='image/png'||u.length<24)return null;const dv=new DataView(u.buffer,u.byteOffset,u.byteLength);return {w:dv.getUint32(16),h:dv.getUint32(20)};}
+async function psSrcBytes(src){
+  if(!src)throw new Error('a stamp has no picture');
+  try{const r=await fetch(src);return new Uint8Array(await r.arrayBuffer());}catch(e){}
+  const i=src.indexOf(','),bin=atob(src.slice(i+1)),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);return u;
+}
+function psBytesToDataUrl(u,mime){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=()=>rej(new Error('could not read a picture'));fr.readAsDataURL(new Blob([u],{type:mime}));});}
+function psThumb(img,px){
+  try{const nw=img.naturalWidth||img.width,nh=img.naturalHeight||img.height;if(!nw||!nh)return Promise.resolve(null);
+    const k=Math.min(1,px/Math.max(nw,nh)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(nw*k));c.height=Math.max(1,Math.round(nh*k));
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    return new Promise(r=>c.toBlob(async b=>{c.width=c.height=1;r(b?new Uint8Array(await b.arrayBuffer()):null);},'image/png'));}catch(e){return Promise.resolve(null);}
+}
+async function psBuild(opts){
+  opts=opts||{};
+  const rows=motifBrushRows();
+  if(!rows.length)throw new Error('There are no stamps to save yet. Capture a motif first.');
+  const enc=new TextEncoder(),files=[],stamps=[];
+  const setName=($('brushSetNameInput').value||'').trim()||'Pattern Sketch Brushes';
+  const tick={};document.querySelectorAll('#brushSetList .brushset-row').forEach(r=>{tick[r.dataset.id]=r.querySelector('input[type=checkbox]').checked;});
+  let n=0;
+  for(const m of rows){
+    n++;opts.progress&&opts.progress(n,rows.length);
+    const tag=String(n).padStart(3,'0'),bytes=await psSrcBytes(m.src),mime=psSig(bytes);
+    if(!mime)throw new Error('“'+m.name+'” has a picture in a format that cannot be saved.');
+    const d=psPngDims(bytes);let w=d&&d.w,h=d&&d.h;
+    if(!w){const im=m.img;w=(im&&(im.naturalWidth||im.width))||0;h=(im&&(im.naturalHeight||im.height))||0;}
+    const ext=mime==='image/png'?'png':mime==='image/jpeg'?'jpg':'webp';
+    const e={id:m.id,name:m.name,order:n-1,file:'stamps/'+tag+'.'+ext,mime,w,h,bytes:bytes.length,crc:crc32(bytes),included:tick[m.id]!==false,hasSource:false};
+    files.push({name:e.file,data:bytes});
+    const th=await psThumb(m.img,160);if(th){e.thumb='thumbs/'+tag+'.png';files.push({name:e.thumb,data:th});}
+    const src=cleanMotifSource(m.source);
+    if(src){const sb=enc.encode(JSON.stringify(src));e.sourceFile='stamps/'+tag+'.source.json';e.sourceBytes=sb.length;e.sourceCrc=crc32(sb);e.hasSource=true;files.push({name:e.sourceFile,data:sb});}
+    stamps.push(e);
+    if(n%3===0)await psYield();
+  }
+  const brand={};
+  for(const [k,key,file] of [['picture','sp-authorPic','branding/author.png'],['signature','sp-authorSig','branding/signature.png']]){
+    let v=null;try{v=localStorage.getItem(key);}catch(e){}
+    if(v&&v.indexOf('data:')===0){try{const b=await psSrcBytes(v);if(psSig(b)){files.push({name:file,data:b});brand[k]={file,bytes:b.length,crc:crc32(b)};}}catch(e){}}
+  }
+  let author='';try{author=localStorage.getItem('sp-author')||'';}catch(e){}
+  const manifest={format:PSBS_FORMAT,version:PSBS_VERSION,minReader:1,app:'Pattern Sketch',appVersion:(typeof APP_V!=='undefined'?APP_V:''),created:new Date().toISOString(),
+    name:setName,author,brushPx:+($('brushSizeSelect')||{}).value||2048,stampCount:stamps.length,stamps,branding:brand};
+  files.unshift({name:'manifest.json',data:enc.encode(JSON.stringify(manifest,null,1))});
+  return {files,manifest};
+}
+async function runPsExport(suffix){
+  try{
+    setStatus('💾 Packing the brush set…');
+    const {files,manifest}=await psBuild({progress:(i,t)=>{if(i%5===0||i===t)setStatus('💾 Packing stamp '+i+' of '+t+'…');}});
+    const blob=makeZip(files);
+    saveFileBlob(blob,safeFileName(manifest.name)+(suffix||'')+'.psbrushset');
+    const mb=(blob.size/1048576).toFixed(1);
+    setStatus('💾 Brush set “'+manifest.name+'” saved ('+manifest.stamps.length+' stamps, '+mb+' MB). On iPad choose Save to Files or iCloud Drive.');
+    return true;
+  }catch(err){console.error(err);setStatus('⚠️ Could not save the brush set: '+(err&&err.message||err));return false;}
+}
+// Read + check the whole file first. Returns {manifest, get(entry)->bytes} or throws a plain-language Error. Nothing in the app changes here.
+async function psRead(file){
+  if(!file)throw new Error('No file chosen.');
+  const buf=await file.arrayBuffer();
+  let z;try{z=await zipRead(buf);}catch(e){throw new Error('This is not a Pattern Sketch brush set file (it could not be opened).');}
+  const byName=new Map(z.files.map(f=>[f.name,f]));
+  const mf=byName.get('manifest.json');if(!mf)throw new Error('This file has no brush set information (manifest.json is missing).');
+  let man;try{man=JSON.parse(new TextDecoder().decode(await z.get(mf)));}catch(e){throw new Error('The brush set information in this file is damaged.');}
+  if(!man||man.format!==PSBS_FORMAT)throw new Error('This is not a Pattern Sketch brush set.');
+  if(!(man.version>=1)||(man.minReader||man.version)>PSBS_VERSION)throw new Error('This brush set was saved by a newer version of Pattern Sketch (file version '+man.version+'). Update the app, then try again.');
+  if(!Array.isArray(man.stamps)||!man.stamps.length)throw new Error('This brush set has no stamps in it.');
+  if(man.stamps.length>PSBS_MAX_STAMPS)throw new Error('This brush set has too many stamps ('+man.stamps.length+').');
+  const seen=new Set();
+  for(let i=0;i<man.stamps.length;i++){
+    const s=man.stamps[i];
+    if(!s||typeof s.id!=='string'||!s.id||typeof s.file!=='string')throw new Error('Stamp '+(i+1)+' is described incorrectly in this file.');
+    if(seen.has(s.id))throw new Error('Stamp '+(i+1)+' appears twice in this file.');seen.add(s.id);
+    const f=byName.get(s.file);if(!f)throw new Error('The picture for stamp '+(i+1)+' (“'+String(s.name||'').slice(0,30)+'”) is missing from the file.');
+    const u=await z.get(f);
+    if(!psSig(u))throw new Error('The picture for stamp '+(i+1)+' is not a valid image.');
+    if(s.bytes!=null&&u.length!==s.bytes)throw new Error('The picture for stamp '+(i+1)+' is incomplete.');
+    if(s.crc!=null&&crc32(u)!==s.crc)throw new Error('The picture for stamp '+(i+1)+' is damaged (checksum mismatch).');
+    if(s.sourceFile){
+      const sf=byName.get(s.sourceFile);if(!sf)throw new Error('The editable data for stamp '+(i+1)+' is missing from the file.');
+      const sb=await z.get(sf);
+      if(s.sourceCrc!=null&&crc32(sb)!==s.sourceCrc)throw new Error('The editable data for stamp '+(i+1)+' is damaged.');
+      try{const o=JSON.parse(new TextDecoder().decode(sb));if(!o||typeof o!=='object')throw 0;}catch(e){throw new Error('The editable data for stamp '+(i+1)+' cannot be read.');}
+    }
+    if(i%4===3)await psYield();
+  }
+  return {manifest:man,byName,z};
+}
+async function runPsImport(file){
+  let rd;
+  try{setStatus('📂 Checking the brush set file…');rd=await psRead(file);}
+  catch(err){console.warn(err);setStatus('⚠️ '+(err&&err.message||err)+' Nothing was changed.');try{await projAsk({title:'Can’t open this brush set',message:(err&&err.message||String(err))+'\n\nNothing in your project was changed.',cancel:null,ok:'OK'});}catch(e){}return false;}
+  const man=rd.manifest,incoming=man.stamps.slice().sort((a,b)=>(a.order||0)-(b.order||0));
+  const cur=motifBrushRows(),curIds=new Set(cur.map(m=>m.id));
+  let curName='';try{curName=($('brushSetNameInput').value||'').trim().toLowerCase();}catch(e){}
+  const sameIds=incoming.filter(s=>curIds.has(s.id)).length;
+  const sameName=!!curName&&curName===String(man.name||'').trim().toLowerCase()&&cur.length>0;
+  let mode='add';
+  if(sameIds||sameName){
+    const r=await projAsk({title:'“'+man.name+'” is already here',message:(sameIds?sameIds+' of the '+incoming.length+' stamps are already in this project':'A brush set with this name is already in this project')+'.\n\nImport as copy keeps everything you have and adds the file’s stamps as new ones.\nReplace updates the matching stamps with the file’s versions.',ok:'Import as copy',cancel:'Cancel',extra:[{label:'Replace…',value:'replace'}]});
+    if(!r)return false;
+    if(r&&r.__extra==='replace'){
+      const c=await projAsk({title:'Replace these stamps?',message:'The '+(sameIds||incoming.length)+' matching stamp'+((sameIds||incoming.length)===1?'':'s')+' will be overwritten with the versions in the file (name, artwork and editable data). Pictures already placed on your pattern will switch to the new artwork. Other stamps are not touched.\n\nTip: save a backup of your current set first.',ok:'Replace',danger:true,cancel:'Cancel',extra:[{label:'Save backup, then replace',value:'backup'}]});
+      if(!c)return false;
+      if(c.__extra==='backup'){const ok=await runPsExport('-backup');if(!ok)return false;}
+      mode='replace';
+    }else mode='copy';
+  }
+  try{
+    try{pushHist();}catch(e){}
+    const dec=new TextDecoder(),made=[];let n=0;
+    for(const s of incoming){
+      n++;if(n%3===0||n===incoming.length){setStatus('📂 Adding stamp '+n+' of '+incoming.length+'…');await psYield();}
+      const u=await rd.z.get(rd.byName.get(s.file)),src=await psBytesToDataUrl(u,s.mime||psSig(u));
+      let source=null;
+      if(s.sourceFile){try{source=JSON.parse(dec.decode(await rd.z.get(rd.byName.get(s.sourceFile))));}catch(e){source=null;}}
+      const img=await motifLoadImg(src);
+      let name=String(s.name||'Stamp '+n).slice(0,80);
+      const ex=mode==='replace'?motifs.find(x=>x.id===s.id&&!isWmMotif(x)):null;
+      if(ex){ex.src=src;ex.name=name;ex.source=source;motifSetImg(ex,img);ex.loadFailed=false;made.push(ex);}
+      else{
+        const e={id:mode==='add'&&!curIds.has(s.id)?s.id:crypto.randomUUID(),img,src,name,source};
+        motifs.push(e);made.push(e);
+      }
+      try{await motifReduce(made[made.length-1],motifWorkPx(made[made.length-1].id));}catch(e){} // keep only a working-size copy in memory
+    }
+    // the file's order leads; anything else already in the project keeps its place after it
+    const mset=new Set(made);motifs=[...made,...motifs.filter(m=>!mset.has(m))];
+    let nm=String(man.name||'').trim();if(mode==='copy')nm=(nm+' copy').slice(0,40);
+    if(nm){const i=$('brushSetNameInput');if(i){i.value=nm.slice(0,40);try{localStorage.setItem('sp-brushSetName',i.value);}catch(e){}}}
+    try{if(man.author&&!localStorage.getItem('sp-author')){localStorage.setItem('sp-author',man.author);const ai=$('brushAuthorInput');if(ai)ai.value=man.author;}}catch(e){}
+    try{const sel=$('brushSizeSelect');if(sel&&man.brushPx&&[...sel.options].some(o=>+o.value===+man.brushPx))sel.value=String(man.brushPx);}catch(e){}
+    for(const [k,key] of [['picture','sp-authorPic'],['signature','sp-authorSig']]){
+      const b=man.branding&&man.branding[k];if(!b||!b.file)continue;
+      try{if(!localStorage.getItem(key)){const f=rd.byName.get(b.file);if(f){const u=await rd.z.get(f);if(psSig(u)&&(b.crc==null||crc32(u)===b.crc)){localStorage.setItem(key,await psBytesToDataUrl(u,'image/png'));const ev=new Event('sp-brand-refresh');window.dispatchEvent(ev);}}}}catch(e){}
+    }
+    renderBrushSetList();renderTray();
+    const tk={};incoming.forEach(s=>{tk[s.id]=s.included!==false;});
+    document.querySelectorAll('#brushSetList .brushset-row').forEach(r=>{const idx=made.findIndex(m=>m.id===r.dataset.id);const s=incoming[idx];if(s&&idx>=0)r.querySelector('input[type=checkbox]').checked=s.included!==false;});
+    try{pushHist();}catch(e){}try{redraw();}catch(e){}try{scheduleAutosave();}catch(e){}
+    setStatus('📂 Brush set “'+man.name+'” '+(mode==='replace'?'restored':'imported')+': '+made.length+' stamp'+(made.length===1?'':'s')+(made.some(m=>m.source)?' — editable stamps can be edited as before.':'.'));
+    return true;
+  }catch(err){
+    console.error(err);
+    setStatus('⚠️ The import stopped part-way: '+(err&&err.message||err)+' Use Undo to return to how things were.');
+    try{renderBrushSetList();renderTray();}catch(e){}
+    return false;
+  }
+}
+$('psSaveBtn').onclick=()=>runPsExport();
+$('psImportBtn').onclick=()=>$('psImportInput').click();
+$('psImportInput').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)await runPsImport(f);};
+{const ni=$('brushSetNameInput');if(ni){try{const v=localStorage.getItem('sp-brushSetName');if(v&&!ni.value)ni.value=v;}catch(e){}ni.addEventListener('input',()=>{try{localStorage.setItem('sp-brushSetName',ni.value);}catch(e){}});}}
 window.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='z'){e.shiftKey?redo():undo();}});
 // Four looks under View > Look: Signature (the cream and pink one) and Studio (neutral greys with blue), each in light and dark.
 function themeNow(){const c=document.body.classList;return c.contains('theme-studio')?(c.contains('theme-light')?'studiolight':'studio'):(c.contains('theme-light')?'light':'dark');}
