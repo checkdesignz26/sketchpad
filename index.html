@@ -15998,7 +15998,7 @@ window.addEventListener('resize',updateBaseScale);
 // mockupStudioDB — origin-scoped, independent of the Seamlessly Creative suite's shared library.
 const DOC_DB_NAME='pkmSketchDocDB',DOC_STORE='doc',DOC_KEY='current';
 let docDBPromise=null;
-function openDocDB(){if(!docDBPromise)docDBPromise=new Promise((resolve,reject)=>{const req=indexedDB.open(DOC_DB_NAME,3);req.onupgradeneeded=()=>{const db=req.result;[DOC_STORE,'projects','projdocs','folders','timelapse'].forEach(n=>{if(!db.objectStoreNames.contains(n))db.createObjectStore(n);});};req.onsuccess=()=>{req.result.onversionchange=()=>{req.result.close();docDBPromise=null;};resolve(req.result);};req.onerror=()=>reject(req.error);req.onblocked=()=>reject(new Error('Storage is blocked by another open tab — close other Pattern Sketch tabs and reload.'));});return docDBPromise;}
+function openDocDB(){if(!docDBPromise)docDBPromise=new Promise((resolve,reject)=>{const req=indexedDB.open(DOC_DB_NAME,3);req.onupgradeneeded=()=>{const db=req.result;[DOC_STORE,'projects','projdocs','folders','timelapse'].forEach(n=>{if(!db.objectStoreNames.contains(n))db.createObjectStore(n);});};req.onsuccess=()=>{req.result.onversionchange=()=>{req.result.close();docDBPromise=null;};req.result.onclose=()=>{docDBPromise=null;};resolve(req.result);};req.onerror=()=>reject(req.error);req.onblocked=()=>reject(new Error('Storage is blocked by another open tab — close other Pattern Sketch tabs and reload.'));});return docDBPromise;}
 // setSaveStatus drives #saveStatusPill: 'saving' shows a transient in-progress state, 'saved'
 // shows the time of the last successful save (ticking visibly so the user always has a fresh
 // answer to "did my work actually save?"), and 'failed' turns the pill red rather than failing
@@ -16062,7 +16062,8 @@ function buildDocObject(){
 // backup whenever it is 10+ minutes old or the new state is much smaller than it.
 let autosaveBlocked=true,lastScore=0,lastBackupAt=0;
 function docScore(d){return d?((d.strokesJSON||'').length+(d.placedJSON||'').length+(d.motifs||[]).reduce((n,m)=>n+(m.src||'').length+5000,0)):0;}
-function idbReq(store,mode,fn){return openDocDB().then(db=>new Promise((res,rej)=>{const tx=db.transaction(store,mode);const r=fn(tx.objectStore(store));tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||new Error('Transaction aborted'));}));}
+function idbStale(e){return !!e&&(e.name==='InvalidStateError'||/connection is closing|database.*closed/i.test(String(e.message||'')));}
+function idbReq(store,mode,fn,_retry){return openDocDB().then(db=>new Promise((res,rej)=>{const tx=db.transaction(store,mode);const r=fn(tx.objectStore(store));tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||new Error('Transaction aborted'));})).catch(e=>{if(!_retry&&idbStale(e)){docDBPromise=null;return idbReq(store,mode,fn,1);}throw e;});}
 // ---- Projects -----------------------------------------------------------------------------------
 // A project = one record in `projects` (small: name, folder, thumbnail, dates — cheap to list) plus
 // one full editable document in `projdocs` (the exact buildDocObject() payload that Quick Save and the
@@ -16076,10 +16077,10 @@ const dbAll=s=>idbReq(s,'readonly',st=>st.getAll()).then(r=>r||[]);
 const dbGet=(s,k)=>idbReq(s,'readonly',st=>st.get(k));
 const dbPut=(s,v,k)=>idbReq(s,'readwrite',st=>st.put(v,k));
 const dbDel=(s,k)=>idbReq(s,'readwrite',st=>st.delete(k));
-function idbMulti(names,fn){if(window.__spFailWrites)return Promise.reject(new Error('simulated storage failure'));return openDocDB().then(db=>new Promise((res,rej)=>{
-  const tx=db.transaction(names,'readwrite');const o={};names.forEach(n=>o[n]=tx.objectStore(n));
+function idbMulti(names,fn,_retry){if(window.__spFailWrites)return Promise.reject(new Error('simulated storage failure'));let started=false;return openDocDB().then(db=>new Promise((res,rej)=>{
+  const tx=db.transaction(names,'readwrite');started=true;const o={};names.forEach(n=>o[n]=tx.objectStore(n));
   try{fn(o);}catch(e){try{tx.abort();}catch(_){}rej(e);return;}
-  tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||new Error('Transaction aborted'));}));}
+  tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||new Error('Transaction aborted'));})).catch(e=>{if(!_retry&&!started&&idbStale(e)){docDBPromise=null;return idbMulti(names,fn,1);}throw e;});}
 function queueJob(fn){const job=saveChain.then(fn,fn);saveChain=job.then(()=>{},()=>{});return job;}
 function blankDoc(lay,tile,phys,preview){
   const dl=defaultLayers();
