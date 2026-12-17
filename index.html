@@ -842,6 +842,9 @@ details.selsame{margin-top:8px}.sel-motif-only{display:contents}.selgrid .selmul
 .sd-tab.mk-after,.fg-tab.mk-after{box-shadow:0 4px 0 var(--pink)}
 .fg-tab.mk-before{box-shadow:-4px 0 0 var(--pink)}
 .fg-tab.mk-after{box-shadow:4px 0 0 var(--pink)}
+.sd-edge{position:absolute;left:0;top:0;bottom:0;width:20px;cursor:ew-resize;touch-action:none;z-index:100}
+.sd-edge::after{content:"";position:absolute;left:5px;top:50%;width:4px;height:46px;margin-top:-23px;border-radius:2px;background:var(--line)}
+#dockR{position:relative}
 </style>
 
 </head>
@@ -1797,7 +1800,7 @@ const canvas=document.getElementById('canvas'),mainCtx=canvas.getContext('2d'),w
 try{if(/[?&]suite\b/.test(location.search)||window.self!==window.top)document.documentElement.classList.add('in-suite');}catch(e){}
 if(window.navigator.standalone)document.documentElement.classList.add('is-standalone');
 const W=1800,H=1800,TILE=780,C=(W-TILE)/2;let TW=TILE,TH=TILE,CX=C,CY=C; // TILE = the tile's LONG side (always 780); TW x TH is the real repeat tile (rectangular cards), centred on the canvas
-const APP_V='v580-dev'; // keep in step with CACHE in sw.js
+const APP_V='v581-dev'; // keep in step with CACHE in sw.js
 let viewLocked=(function(){try{return localStorage.getItem('sp-viewLock')==='1';}catch(e){return false;}})(); // Lock view: finger pan / pinch no longer move the canvas
 let rotLocked=(function(){try{return localStorage.getItem('sp-rotLock')!=='0';}catch(e){return true;}})();
 let zoom=1,panX=0,panY=0,rot=0,showTiling=true,showGuides=sessionStorage.getItem('sp-showGuides')==='1',layout='grid',mode='draw';
@@ -22046,6 +22049,14 @@ SPFonts.init().then(()=>{txRefreshMissing();});
     dockBar.innerHTML='<div class="sd-bar"><button type="button" class="sd-btn sd-float" aria-label="Float this panel" title="Float this panel (undock)">⇱</button><button type="button" class="sd-btn sd-x" aria-label="Collapse the dock" title="Collapse the dock">›</button></div><div class="sd-tablist" role="tablist" aria-label="Docked panels"></div>';
     dockList=dockBar.querySelector('.sd-tablist');
     host.prepend(dockBar);
+    // drag the dock's left edge to make it wider or narrower (remembered)
+    try{const w=parseInt(localStorage.getItem('sp-dock-w')||'0',10);if(w>=240)host.style.width=Math.min(w,innerWidth*0.6)+'px';}catch(e){}
+    const edge=document.createElement('div');edge.className='sd-edge';edge.title='Drag to resize the dock';host.appendChild(edge);
+    edge.addEventListener('pointerdown',e=>{
+      e.preventDefault();e.stopPropagation();const sx=e.clientX,w0=host.getBoundingClientRect().width;
+      capDrag(edge,e,ev=>{host.style.width=Math.max(240,Math.min(w0-(ev.clientX-sx),innerWidth*0.6))+'px';},
+      ()=>{try{localStorage.setItem('sp-dock-w',String(Math.round(host.getBoundingClientRect().width)));}catch(_){}try{updateBaseScale();}catch(_){}try{redraw();}catch(_){}});
+    });
     dockBar.querySelector('.sd-float').onclick=()=>{if(dock.active)undockPanel(dock.active);};
     dockBar.querySelector('.sd-x').onclick=()=>{dock.open=false;saveDock();dockSync();};
     ['pointerdown','touchstart','mousedown','click'].forEach(ev=>host.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
@@ -22339,32 +22350,49 @@ SPFonts.init().then(()=>{txRefreshMissing();});
     });
   }
   // move the whole group by its grip or the empty part of the tab strip (finger or Apple Pencil)
+  // drag helper: pointer capture on the handle itself (the same approach the single floating panels use), works for finger and Apple Pencil
+  function capDrag(el,e,onMove,onEnd){
+    const id=e.pointerId;let done=false;
+    try{el.setPointerCapture(id);}catch(_){}
+    const mv=ev=>{if(ev.pointerId===id)onMove(ev);};
+    const up=ev=>{if(done||ev.pointerId!==id)return;done=true;
+      el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);el.removeEventListener('lostpointercapture',up);
+      try{el.releasePointerCapture(id);}catch(_){}
+      onEnd(ev);};
+    el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up);
+  }
+  // move the whole group by its grip or the empty part of the tab strip
   function gMoveify(g){
     g.tabsEl.addEventListener('pointerdown',e=>{
-      if(!e.target.closest('.fg-grip,.fg-fill'))return;
+      const h=e.target.closest('.fg-grip,.fg-fill');
+      if(!h)return;
       e.preventDefault();
       const sx=e.clientX,sy=e.clientY,x0=g.x,y0=g.y;g.el.classList.add('dragging');
-      const mv=ev=>{g.x=x0+ev.clientX-sx;g.y=y0+ev.clientY-sy;gApply(g,true);
-        const t=dropTarget(P[g.panels[0]],ev.clientX,ev.clientY,g);dropHint(t&&t.group?t:null);};
-      const up=ev=>{
-        document.removeEventListener('pointermove',mv,true);document.removeEventListener('pointerup',up,true);document.removeEventListener('pointercancel',up,true);
+      capDrag(h,e,ev=>{g.x=x0+ev.clientX-sx;g.y=y0+ev.clientY-sy;gMove(g);
+        const t=dropTarget(P[g.panels[0]],ev.clientX,ev.clientY,g);dropHint(t&&t.group?t:null);},
+      ev=>{
         g.el.classList.remove('dragging');dropHint(null);
         if(ev.type==='pointerup'){
           const tgt=dropTarget(P[g.panels[0]],ev.clientX,ev.clientY,g);
           if(tgt&&tgt.group){const ids=[...g.panels],act=g.active;ids.forEach(id=>gJoin(tgt.group,id));gActivate(tgt.group,act,true);gDestroy(g);return;}
         }
-        gSave();
-      };
-      document.addEventListener('pointermove',mv,true);document.addEventListener('pointerup',up,true);document.addEventListener('pointercancel',up,true);
+        gApply(g,true);
+      });
     });
+  }
+  // light-weight move while dragging: only the position changes (no tab rebuild)
+  function gMove(g){
+    const R=wsRect(),w=g.el.offsetWidth,h=g.el.offsetHeight;
+    g.x=Math.max(R.left+4,Math.min(g.x,R.right-w-4));g.y=Math.max(R.top+4,Math.min(g.y,R.bottom-Math.min(h,R.bottom-R.top)-4));
+    g.el.style.transform='translate3d('+Math.round(g.x)+'px,'+Math.round(g.y)+'px,0)';
   }
   function gResizify(g){
     const rz=g.el.querySelector('.fg-rz');
     rz.addEventListener('pointerdown',e=>{
-      e.preventDefault();const sx=e.clientX,sy=e.clientY,w0=g.w,h0=g.h;const R=wsRect();
-      const mv=ev=>{g.w=Math.max(240,Math.min(w0+ev.clientX-sx,R.right-g.x-4));g.h=Math.max(140,Math.min(h0+ev.clientY-sy,R.bottom-g.y-70));gApply(g,false);};
-      const up=()=>{document.removeEventListener('pointermove',mv,true);document.removeEventListener('pointerup',up,true);document.removeEventListener('pointercancel',up,true);gSave();};
-      document.addEventListener('pointermove',mv,true);document.addEventListener('pointerup',up,true);document.addEventListener('pointercancel',up,true);
+      e.preventDefault();e.stopPropagation();const sx=e.clientX,sy=e.clientY,w0=g.w,h0=g.h;const R=wsRect();
+      capDrag(rz,e,ev=>{g.w=Math.max(240,Math.min(w0+ev.clientX-sx,R.right-g.x-4));g.h=Math.max(140,Math.min(h0+ev.clientY-sy,R.bottom-g.y-70));
+        g.el.style.width=g.w+'px';g.bodyEl.style.height=g.h+'px';},
+      ()=>{gApply(g,true);});
     });
   }
   function gRestore(){
